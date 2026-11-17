@@ -2,34 +2,44 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/inter-tight";
 @import "@fontsource-variable/newsreader";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens follow DESIGN.md (Notion analysis): warm paper canvas, near-black
- * ink, one structural blue for actions/links/focus, and a sticker palette that is
- * decoration only (book covers, tag dots). Book titles get a serif (Newsreader)
- * to make the library feel like a bookshelf rather than a dashboard.
+ * Tokens from DESIGN.md v2: warm paper ground, warm near-black ink (never #000),
+ * one action blue, Inter Tight for display, Inter for UI, Newsreader for books.
+ * The cover palette is decoration only. No violet anywhere.
  */
 @theme inline {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Tight Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-display);
   --font-serif: "Newsreader Variable", ui-serif, Georgia, serif;
 
-  --color-canvas: var(--canvas);
-  --color-ink-secondary: var(--ink-secondary);
-  --color-ink-faint: var(--ink-faint);
+  --color-ground: var(--ground);
+  --color-canvas: var(--ground);
+  --color-surface: var(--surface);
+  --color-sunk: var(--surface-sunk);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-2);
+  --color-ink-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-action: var(--action);
   --color-night: var(--night);
-  --color-sticker-sky: #62aef0;
-  --color-sticker-purple: #d6b6f6;
-  --color-sticker-purple-deep: #391c57;
-  --color-sticker-pink: #ff64c8;
-  --color-sticker-orange: #dd5b00;
-  --color-sticker-orange-deep: #793400;
-  --color-sticker-teal: #2a9d99;
-  --color-sticker-green: #1aae39;
-  --color-sticker-brown: #523410;
+  --color-highlight: #fff0a6;
+
+  --color-cover-orange: #e8590c;
+  --color-cover-teal: #0f9d8a;
+  --color-cover-green: #2b8a3e;
+  --color-cover-sky: #3b82c4;
+  --color-cover-rose: #d6336c;
+  --color-cover-navy: #1f3a8a;
+  --color-cover-brown: #7a4a1f;
+  --color-cover-ochre: #c99a2e;
+  --color-cover-graphite: #2f2e2b;
 
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -50,73 +60,159 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
 
-  --radius-xs: 4px;
-  --radius-sm: 5px;
-  --radius-md: 8px;
+  /* One radius scale: sm 8 · btn/field 10 · md 12 · lg 20 */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-btn: 10px;
+  --radius-md: 12px;
   --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-xl: 20px;
   --radius-2xl: 20px;
 
-  --shadow-soft: rgba(0, 0, 0, 0.01) 0 0.175px 1.041px, rgba(0, 0, 0, 0.02) 0 0.8px 2.925px,
-    rgba(0, 0, 0, 0.027) 0 2.025px 7.847px, rgba(0, 0, 0, 0.04) 0 4px 18px;
-  --shadow-elevated: rgba(0, 0, 0, 0.01) 0 1px 3px, rgba(0, 0, 0, 0.02) 0 3px 7px,
-    rgba(0, 0, 0, 0.02) 0 7px 15px, rgba(0, 0, 0, 0.04) 0 14px 28px, rgba(0, 0, 0, 0.05) 0 23px 52px;
+  --shadow-soft: 0 1px 2px rgba(28, 27, 25, 0.04), 0 4px 16px rgba(28, 27, 25, 0.04);
+  --shadow-hover: 0 8px 24px rgba(28, 27, 25, 0.08);
+  --shadow-elevated: 0 2px 6px rgba(28, 27, 25, 0.05), 0 18px 48px rgba(28, 27, 25, 0.12);
+
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
   --radius: 12px;
 
-  --canvas: #f6f5f4; /* warm paper page background */
-  --background: #f6f5f4;
-  --foreground: #000000;
-  --ink-secondary: #31302e;
-  --ink-faint: #a39e98;
-  --night: #213183;
+  --ground: #f7f6f3;
+  --surface: #ffffff;
+  --surface-sunk: #efeeea;
+  --ink: #1c1b19;
+  --ink-2: #3d3b37;
+  --faint: #a8a49c;
+  --line: rgba(28, 27, 25, 0.12);
+  --line-strong: rgba(28, 27, 25, 0.22);
+  --action: #1d5fd6;
+  --night: #151514;
 
-  --card: #ffffff;
-  --card-foreground: #000000;
-  --popover: #ffffff;
-  --popover-foreground: #000000;
-
-  --primary: #0075de;
+  /* shadcn semantic tokens mapped onto the system */
+  --background: var(--ground);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--action);
   --primary-foreground: #ffffff;
-  --secondary: #ffffff;
-  --secondary-foreground: #31302e;
-  --muted: #efeeec;
-  --muted-foreground: #615d59;
-  --accent: #efeeec;
-  --accent-foreground: #000000;
+  --secondary: var(--surface);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-sunk);
+  --muted-foreground: #6d6a64;
+  --accent: var(--surface-sunk);
+  --accent-foreground: var(--ink);
   --destructive: #c4321b;
-
-  --border: #e6e6e6;
-  --input: #dddddd;
-  --ring: #0075de;
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--action);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   html {
     @apply font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.035em;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /* The focus ring shows at once and is never animated. */
+  :focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+    transition: none;
+  }
   ::selection {
-    background: color-mix(in oklab, #0075de 22%, transparent);
+    background: color-mix(in oklab, var(--action) 20%, transparent);
+  }
+}
+
+@layer components {
+  /* Linked card: lifts 2px, border darkens, soft shadow (DESIGN.md §7). */
+  .lift {
+    transition:
+      transform 120ms var(--ease-ui),
+      box-shadow 120ms var(--ease-ui),
+      border-color 120ms var(--ease-ui);
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--line-strong);
+    transition-duration: 180ms;
+  }
+
+  /* Cover/picture in a linked element: scales 1.03 inside its frame. */
+  .zoom-frame {
+    overflow: hidden;
+  }
+  .zoom-frame > .zoom-target {
+    transition: transform 400ms var(--ease-ui);
+  }
+  :is(a, button):hover .zoom-frame > .zoom-target {
+    transform: scale(1.03);
+    transition-duration: 600ms;
+  }
+
+  /* Underline that draws left to right on hover. */
+  .draw-link {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
+    transition: background-size 120ms var(--ease-ui);
+  }
+  a:hover .draw-link,
+  .draw-link:hover {
+    background-size: 100% 1px;
+    transition-duration: 150ms;
+  }
+
+  /* One-time hero entrance. */
+  .enter {
+    animation: enter-rise 700ms var(--ease-enter) both;
+    animation-delay: calc(var(--i, 0) * 80ms);
+  }
+  @keyframes enter-rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
   }
 }
 
 @layer utilities {
   .tracking-display {
-    letter-spacing: -0.03em;
+    letter-spacing: -0.035em;
   }
   .text-balance {
     text-wrap: balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .lift:hover,
+  :is(a, button):hover .zoom-frame > .zoom-target {
+    transform: none;
   }
 }

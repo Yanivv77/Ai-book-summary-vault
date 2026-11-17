@@ -5,7 +5,7 @@ export function Highlight({ text }: { text: string }) {
     <>
       {parts.map((part, i) =>
         part.startsWith('[[') && part.endsWith(']]') ? (
-          <mark key={i} className="rounded-xs bg-[#fff1a8] px-0.5 text-foreground">
+          <mark key={i} className="rounded-[3px] bg-highlight px-0.5 text-ink">
             {part.slice(2, -2)}
           </mark>
         ) : (

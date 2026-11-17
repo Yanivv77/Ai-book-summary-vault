@@ -1,15 +1,15 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { BookOpen, LayoutGrid, List, Search, SearchX, X } from 'lucide-react'
+import { BookOpen, LayoutGrid, List, Search, SearchX, TriangleAlert } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
-import type { BookSort, ReadingStatus } from '@/client'
+import type { BookListItem, BookSort, ReadingStatus } from '@/client'
 import { getLibraryStatsOptions, listBooksOptions, listTagsOptions } from '@/client/@tanstack/react-query.gen'
+import { Segmented } from '@/components/segmented'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { BookCard, BookRow, UploadButton } from '@/features/books'
+import { BookCard, BookCover, BookRow, UploadButton } from '@/features/books'
 import { errorMessage } from '@/lib/api'
 import { isProcessing, pluralize, READING_STATUSES } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -53,6 +53,7 @@ function LibraryPage() {
     // Poll while anything is still being summarized.
     refetchInterval: (query) => (query.state.data?.items.some((b) => isProcessing(b.processing_status)) ? 3000 : false),
   })
+  const latest = useQuery(listBooksOptions({ query: { limit: 3 } }))
   const stats = useQuery({
     ...getLibraryStatsOptions(),
     refetchInterval: (query) => ((query.state.data?.processing ?? 0) > 0 ? 3000 : false),
@@ -64,42 +65,47 @@ function LibraryPage() {
 
   return (
     <>
-      <Hero total={stats.data?.total} reading={stats.data?.reading} finished={stats.data?.finished} />
+      <Hero
+        total={stats.data?.total}
+        reading={stats.data?.reading}
+        finished={stats.data?.finished}
+        covers={latest.data?.items}
+      />
 
-      <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <section className="mx-auto max-w-6xl px-6 py-10 sm:px-8">
         {/* Toolbar */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <SearchBox value={search.q ?? ''} onChange={(q) => setSearch({ q: q || undefined })} />
           <div className="flex flex-wrap items-center gap-2">
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
+            <Segmented
+              ariaLabel="Filter by reading status"
               value={search.status ?? 'all'}
-              onValueChange={(v) => v && setSearch({ status: v === 'all' ? undefined : (v as ReadingStatus) })}
-              className="bg-white"
-              aria-label="Filter by reading status"
-            >
-              <ToggleGroupItem value="all" className="px-3">
-                All
-              </ToggleGroupItem>
-              {READING_STATUSES.map((s) => (
-                <ToggleGroupItem key={s.value} value={s.value} className="px-3">
-                  {s.label}
-                  {stats.data ? <span className="ml-1 text-ink-faint">{stats.data[s.value]}</span> : null}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+              onChange={(v) => setSearch({ status: v === 'all' ? undefined : (v as ReadingStatus) })}
+              options={[
+                { value: 'all', label: 'All' },
+                ...READING_STATUSES.map((s) => ({
+                  value: s.value,
+                  label: (
+                    <>
+                      {s.label}
+                      {stats.data ? (
+                        <span className="text-muted-foreground tabular-nums">{stats.data[s.value]}</span>
+                      ) : null}
+                    </>
+                  ),
+                })),
+              ]}
+            />
 
             <Select value={search.tag ?? 'all'} onValueChange={(v) => setSearch({ tag: v === 'all' ? undefined : v })}>
-              <SelectTrigger size="sm" className="w-36 bg-white" aria-label="Filter by tag">
+              <SelectTrigger className="h-10! w-36 rounded-[10px] bg-surface" aria-label="Filter by tag">
                 <SelectValue placeholder="All tags" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All tags</SelectItem>
                 {tags.data?.map((t) => (
                   <SelectItem key={t.name} value={t.name}>
-                    {t.name} <span className="text-ink-faint">{t.count}</span>
+                    {t.name} <span className="text-muted-foreground tabular-nums">{t.count}</span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -109,7 +115,7 @@ function LibraryPage() {
               value={search.sort ?? (search.q ? 'relevance' : 'recent')}
               onValueChange={(v) => setSearch({ sort: v === 'recent' ? undefined : (v as BookSort) })}
             >
-              <SelectTrigger size="sm" className="w-40 bg-white" aria-label="Sort">
+              <SelectTrigger className="h-10! w-40 rounded-[10px] bg-surface" aria-label="Sort">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -122,35 +128,32 @@ function LibraryPage() {
               </SelectContent>
             </Select>
 
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
+            <Segmented
+              ariaLabel="View"
               value={view}
-              onValueChange={(v) => v && setSearch({ view: v === 'list' ? 'list' : undefined })}
-              className="bg-white"
-              aria-label="View"
-            >
-              <ToggleGroupItem value="grid" aria-label="Grid view">
-                <LayoutGrid />
-              </ToggleGroupItem>
-              <ToggleGroupItem value="list" aria-label="List view">
-                <List />
-              </ToggleGroupItem>
-            </ToggleGroup>
+              onChange={(v) => setSearch({ view: v === 'list' ? 'list' : undefined })}
+              options={[
+                { value: 'grid', label: <LayoutGrid className="size-4" />, ariaLabel: 'Grid view' },
+                { value: 'list', label: <List className="size-4" />, ariaLabel: 'List view' },
+              ]}
+            />
           </div>
         </div>
 
         {/* Results */}
-        <div className="mt-6">
+        <div className="mt-8">
           {books.isPending ? (
             <LoadingGrid />
           ) : books.isError ? (
             <EmptyState
-              icon={<X className="size-5" />}
-              title="Couldn't load your library"
+              icon={<TriangleAlert className="size-5" />}
+              title="Your library didn't load"
               body={errorMessage(books.error)}
-              action={<Button variant="outline" onClick={() => books.refetch()}>Try again</Button>}
+              action={
+                <Button variant="outline" onClick={() => books.refetch()}>
+                  Try again
+                </Button>
+              }
             />
           ) : books.data.items.length === 0 ? (
             filtered ? (
@@ -168,24 +171,24 @@ function LibraryPage() {
               <EmptyState
                 icon={<BookOpen className="size-5" />}
                 title="Your shelf is empty"
-                body="Add a PDF or EPUB. Marginalia detects the chapters, writes a summary of the whole book and of each chapter, and pulls out the key ideas."
+                body="Add a PDF or EPUB. Marginalia finds the chapters, summarizes the book and each chapter, and pulls out the key ideas."
                 action={<UploadButton label="Add your first book" />}
               />
             )
           ) : (
             <>
-              <p className="mb-4 text-sm text-muted-foreground" aria-live="polite">
+              <p className="mb-5 text-[13px] font-medium text-muted-foreground" aria-live="polite">
                 {pluralize(books.data.total, 'book')}
                 {filtered ? ' found' : ''}
               </p>
               {view === 'grid' ? (
-                <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                   {books.data.items.map((book) => (
                     <BookCard key={book.id} book={book} />
                   ))}
                 </div>
               ) : (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-3">
                   {books.data.items.map((book) => (
                     <BookRow key={book.id} book={book} />
                   ))}
@@ -199,26 +202,43 @@ function LibraryPage() {
   )
 }
 
-/** The single "night" moment from DESIGN.md: deep indigo band with sticker constellation. */
-function Hero({ total, reading, finished }: { total?: number; reading?: number; finished?: number }) {
+/**
+ * The one dark band (DESIGN.md §6): what the app does, the reader's numbers, and their own latest
+ * covers as the picture. Enters once on load.
+ */
+function Hero({
+  total,
+  reading,
+  finished,
+  covers,
+}: {
+  total?: number
+  reading?: number
+  finished?: number
+  covers?: BookListItem[]
+}) {
   return (
-    <section className="relative overflow-hidden bg-night text-white">
-      <Constellation />
-      <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 sm:py-14 md:flex-row md:items-end md:justify-between">
-        <div className="max-w-xl">
-          <p className="mb-3 text-xs font-semibold tracking-[0.14em] text-sticker-purple uppercase">Your library</p>
-          <h1 className="font-serif text-4xl leading-[1.05] font-semibold tracking-display text-balance sm:text-5xl">
-            Every book you read, distilled.
+    <section className="overflow-hidden bg-night text-white">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-14 sm:px-8 md:grid-cols-[minmax(0,1fr)_340px] md:py-16">
+        <div>
+          <h1 className="text-[40px] leading-[1.02] font-bold text-balance sm:text-[56px]">
+            <span className="enter block" style={{ ['--i' as string]: 0 }}>
+              Your reading,
+            </span>
+            <span className="enter block text-white/55" style={{ ['--i' as string]: 1 }}>
+              distilled.
+            </span>
           </h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-white/75">
-            Chapter-by-chapter summaries, key ideas and keywords for every PDF and EPUB on your shelf.
+          <p className="enter mt-5 max-w-md text-[17px] leading-relaxed text-white/70" style={{ ['--i' as string]: 2 }}>
+            Upload a PDF or EPUB and get the whole book, every chapter and the key ideas in a few minutes of reading.
           </p>
+          <dl className="enter mt-9 flex gap-10" style={{ ['--i' as string]: 3 }}>
+            <Stat label="Books" value={total} />
+            <Stat label="Reading" value={reading} />
+            <Stat label="Finished" value={finished} />
+          </dl>
         </div>
-        <dl className="flex gap-6 text-sm">
-          <Stat label="Books" value={total} />
-          <Stat label="Reading" value={reading} />
-          <Stat label="Finished" value={finished} />
-        </dl>
+        <CoverFan covers={covers} />
       </div>
     </section>
   )
@@ -226,28 +246,29 @@ function Hero({ total, reading, finished }: { total?: number; reading?: number; 
 
 function Stat({ label, value }: { label: string; value?: number }) {
   return (
-    <div>
-      <dt className="text-white/60">{label}</dt>
-      <dd className="text-3xl font-bold tabular-nums tracking-display">{value ?? '–'}</dd>
+    <div className="flex flex-col-reverse gap-1">
+      <dt className="text-[13px] font-medium text-white/55">{label}</dt>
+      <dd className="font-display text-[34px] leading-none font-semibold tracking-[-0.035em] tabular-nums">
+        {value ?? '–'}
+      </dd>
     </div>
   )
 }
 
-function Constellation() {
-  const dots = [
-    ['8%', '22%', 'bg-sticker-pink', 'size-2'],
-    ['18%', '74%', 'bg-sticker-sky', 'size-1.5'],
-    ['38%', '12%', 'bg-sticker-orange', 'size-1'],
-    ['62%', '30%', 'bg-sticker-teal', 'size-2.5'],
-    ['74%', '80%', 'bg-sticker-purple', 'size-1.5'],
-    ['88%', '18%', 'bg-sticker-green', 'size-2'],
-    ['94%', '62%', 'bg-white', 'size-1'],
-    ['50%', '88%', 'bg-white/70', 'size-1'],
-  ] as const
+const FAN = ['-rotate-6 translate-x-6 translate-y-3', 'z-10 -translate-y-1', 'rotate-6 -translate-x-6 translate-y-3']
+
+function CoverFan({ covers }: { covers?: BookListItem[] }) {
+  const slots = [0, 1, 2].map((i) => covers?.[i])
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      {dots.map(([left, top, color, size]) => (
-        <span key={left + top} className={cn('absolute rounded-full opacity-80', color, size)} style={{ left, top }} />
+    <div aria-hidden className="enter hidden justify-center md:flex" style={{ ['--i' as string]: 2 }}>
+      {slots.map((book, i) => (
+        <div key={i} className={cn('w-[120px] shrink-0 drop-shadow-[0_18px_30px_rgba(0,0,0,.45)]', FAN[i])}>
+          {book ? (
+            <BookCover title={book.title} author={book.author} />
+          ) : (
+            <div className="aspect-[2/3] w-full rounded-[8px] border border-dashed border-white/20" />
+          )}
+        </div>
       ))}
     </div>
   )
@@ -269,14 +290,14 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
 
   return (
     <div className="relative flex-1">
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-faint" />
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type="search"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="Search titles, authors, summaries…"
+        placeholder="Search titles, authors and summaries"
         aria-label="Search your library"
-        className="h-8 rounded-xs bg-white pl-8"
+        className="h-10 rounded-[10px] border-line-strong bg-surface pl-9 text-[15px] focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-action/20"
       />
     </div>
   )
@@ -284,35 +305,25 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
 
 function LoadingGrid() {
   return (
-    <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {Array.from({ length: 10 }, (_, i) => (
         <div key={i} className="flex flex-col gap-3">
-          <Skeleton className="aspect-[2/3] w-full rounded-md" />
-          <Skeleton className="h-4 w-4/5" />
-          <Skeleton className="h-3 w-1/2" />
+          <Skeleton className="aspect-[2/3] w-full rounded-[8px] bg-sunk" />
+          <Skeleton className="h-4 w-4/5 bg-sunk" />
+          <Skeleton className="h-3.5 w-1/2 bg-sunk" />
         </div>
       ))}
     </div>
   )
 }
 
-function EmptyState({
-  icon,
-  title,
-  body,
-  action,
-}: {
-  icon: ReactNode
-  title: string
-  body: string
-  action?: ReactNode
-}) {
+function EmptyState({ icon, title, body, action }: { icon: ReactNode; title: string; body: string; action?: ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center rounded-lg border bg-white px-6 py-12 text-center shadow-soft">
-      <div className="mb-4 flex size-10 items-center justify-center rounded-full bg-muted text-ink-secondary">{icon}</div>
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
-      {action && <div className="mt-5">{action}</div>}
+    <div className="mx-auto flex max-w-md flex-col items-center rounded-[12px] border bg-surface px-8 py-12 text-center">
+      <div className="mb-4 flex size-11 items-center justify-center rounded-full bg-sunk text-ink-secondary">{icon}</div>
+      <h2 className="text-xl font-semibold">{title}</h2>
+      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{body}</p>
+      {action && <div className="mt-6">{action}</div>}
     </div>
   )
 }

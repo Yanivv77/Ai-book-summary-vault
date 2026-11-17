@@ -31,7 +31,7 @@ export function UploadButton({ className, label = 'Add books' }: { className?: s
         onChange={(e) => onFiles(e.target.files)}
       />
       <Button
-        className={cn('h-9 rounded-full px-4 font-semibold', className)}
+        className={cn(className)}
         disabled={upload.isPending}
         onClick={() => input.current?.click()}
       >

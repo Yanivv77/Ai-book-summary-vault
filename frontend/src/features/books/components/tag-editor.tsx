@@ -30,23 +30,23 @@ export function TagEditor({ tags, onChange }: { tags: string[]; onChange: (tags:
       {tags.map((tag) => (
         <span
           key={tag}
-          className="group inline-flex items-center gap-1 rounded-xs border bg-white py-0.5 pr-1 pl-2 text-xs text-ink-secondary"
+          className="inline-flex h-7 items-center gap-1 rounded-[8px] bg-sunk pr-1 pl-2.5 text-[13px] font-medium text-ink-secondary"
         >
           {tag}
           <button
             type="button"
             aria-label={`Remove tag ${tag}`}
-            className="rounded-xs p-0.5 text-ink-faint hover:bg-muted hover:text-foreground"
+            className="rounded-[6px] p-1 text-muted-foreground transition-colors hover:bg-black/5 hover:text-ink"
             onClick={() => onChange(tags.filter((t) => t !== tag))}
           >
-            <X className="size-3" />
+            <X className="size-3.5" />
           </button>
         </span>
       ))}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="xs" className="text-muted-foreground">
-            <Plus /> Tag
+          <Button variant="ghost" size="sm" className="h-7 text-muted-foreground">
+            <Plus /> Add tag
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-60 p-0" align="start">

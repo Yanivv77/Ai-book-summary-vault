@@ -6,9 +6,9 @@ import { UploadButton } from '@/features/books'
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: RootLayout,
   notFoundComponent: () => (
-    <div className="mx-auto max-w-md py-24 text-center">
-      <h1 className="text-2xl font-bold tracking-display">Page not found</h1>
-      <Link to="/" className="mt-3 inline-block text-primary hover:underline">
+    <div className="mx-auto max-w-md px-6 py-24 text-center">
+      <h1 className="text-2xl font-bold">Page not found</h1>
+      <Link to="/" className="mt-3 inline-block text-action hover:underline">
         Back to your library
       </Link>
     </div>
@@ -18,33 +18,37 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b bg-canvas/85 backdrop-blur supports-[backdrop-filter]:bg-canvas/70">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+      {/* Opaque bar with a hairline from the first paint: no blur, shadow or hide (DESIGN.md §5). */}
+      <header className="sticky top-0 z-30 border-b bg-ground">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 sm:px-8">
+          <Link to="/" className="flex items-center gap-2.5 rounded-[8px]">
             <Logo />
-            <span className="font-serif text-lg font-semibold tracking-tight">Marginalia</span>
+            <span className="font-display text-[19px] font-semibold tracking-[-0.03em]">Marginalia</span>
           </Link>
-          <UploadButton className="h-8 px-3.5 text-[13px]" label="Add book" />
+          <UploadButton label="Add book" />
         </div>
       </header>
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t py-6 text-center text-xs text-muted-foreground">
-        Hybrid TextRank + MMR summaries, built on BookAnalyzer.
+      <footer className="border-t">
+        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-6 py-8 text-[13px] text-muted-foreground sm:flex-row sm:justify-between sm:px-8">
+          <span>Marginalia</span>
+          <span>Summaries by TextRank + MMR, built on BookAnalyzer</span>
+        </div>
       </footer>
       <Toaster position="bottom-right" />
     </div>
   )
 }
 
-/** Three stacked "books" in sticker colours. */
+/** Three book spines: navy, orange, teal (the cover palette, never violet). */
 function Logo() {
   return (
     <span aria-hidden className="flex h-6 items-end gap-[3px]">
-      <span className="h-6 w-[7px] rounded-[2px] bg-night" />
-      <span className="h-5 w-[7px] rounded-[2px] bg-sticker-orange" />
-      <span className="h-[22px] w-[7px] -rotate-12 rounded-[2px] bg-sticker-teal" />
+      <span className="h-6 w-[6px] rounded-[2px] bg-cover-navy" />
+      <span className="h-5 w-[6px] rounded-[2px] bg-cover-orange" />
+      <span className="h-[22px] w-[6px] origin-bottom rotate-[10deg] rounded-[2px] bg-cover-teal" />
     </span>
   )
 }

@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Segmented } from '@/components/segmented'
 import { BookCover, RatingStars, TagEditor, useDeleteBook, useReprocessBook, useUpdateBook } from '@/features/books'
 import { errorMessage } from '@/lib/api'
 import { formatBytes, formatClock, formatDate, formatDuration, isProcessing, READING_STATUSES } from '@/lib/format'
@@ -64,23 +64,28 @@ function BookView({ book }: { book: BookDetail }) {
   const save = (body: Parameters<typeof update.mutate>[0]['body']) => update.mutate({ path: { book_id: book.id }, body })
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-5 pb-16 sm:px-6">
+    <div className="mx-auto max-w-6xl px-6 pt-6 pb-20 sm:px-8">
       <Link
         to="/"
-        className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-ink"
       >
         <ArrowLeft className="size-4" /> Library
       </Link>
 
       {/* Header */}
-      <header className="mt-5 flex flex-col gap-6 sm:flex-row sm:items-start">
-        <BookCover title={book.title} author={book.author} size="lg" className="mx-auto sm:mx-0" />
+      <header className="mt-6 flex flex-col gap-8 sm:flex-row sm:items-start">
+        <BookCover
+          title={book.title}
+          author={book.author}
+          size="lg"
+          className="mx-auto shadow-[0_18px_40px_rgba(28,27,25,.18)] sm:mx-0"
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex items-start justify-between gap-3">
             <EditableText
               value={book.title}
               ariaLabel="Title"
-              className="font-serif text-3xl leading-tight font-semibold tracking-tight sm:text-4xl"
+              className="font-serif text-[32px] leading-[1.1] font-semibold tracking-[-0.01em] sm:text-[42px]"
               onSave={(title) => title && save({ title })}
             />
             <BookActions book={book} />
@@ -109,21 +114,12 @@ function BookView({ book }: { book: BookDetail }) {
           </p>
 
           <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
+            <Segmented
+              ariaLabel="Reading status"
               value={book.reading_status}
-              onValueChange={(v) => v && save({ reading_status: v as ReadingStatus })}
-              className="bg-white"
-              aria-label="Reading status"
-            >
-              {READING_STATUSES.map((s) => (
-                <ToggleGroupItem key={s.value} value={s.value} className="px-3">
-                  {s.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+              onChange={(v: ReadingStatus) => save({ reading_status: v })}
+              options={READING_STATUSES}
+            />
             <RatingStars value={book.rating} onChange={(rating) => save({ rating })} />
           </div>
           <TagEditor tags={book.tags} onChange={(tags) => save({ tags })} />
@@ -153,32 +149,33 @@ function Summary({ book }: { book: BookDetail }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
       <div className="flex min-w-0 flex-col gap-10">
-        <section aria-labelledby="summary-heading" className="rounded-lg border bg-white p-6 shadow-soft sm:p-8">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 id="summary-heading" className="text-xl font-bold tracking-tight">
+        <section aria-labelledby="summary-heading" className="rounded-[12px] border bg-surface p-6 sm:p-10">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="summary-heading" className="text-[28px] leading-tight font-semibold">
               Summary
             </h2>
             {hasAi && (
-              <ToggleGroup
-                type="single"
-                size="sm"
-                variant="outline"
+              <Segmented
+                ariaLabel="Summary type"
                 value={mode}
-                onValueChange={(v) => v && setMode(v as 'ai' | 'extractive')}
-                aria-label="Summary type"
-              >
-                <ToggleGroupItem value="ai" className="px-2.5">
-                  <Sparkles className="size-3.5" /> Rewritten
-                </ToggleGroupItem>
-                <ToggleGroupItem value="extractive" className="px-2.5">
-                  Extracted
-                </ToggleGroupItem>
-              </ToggleGroup>
+                onChange={setMode}
+                options={[
+                  {
+                    value: 'ai',
+                    label: (
+                      <>
+                        <Sparkles className="size-3.5" /> Rewritten
+                      </>
+                    ),
+                  },
+                  { value: 'extractive', label: 'Extracted' },
+                ]}
+              />
             )}
           </div>
           <Prose text={summary ?? ''} />
           {!useAi && (
-            <p className="mt-5 text-xs text-ink-faint">
+            <p className="mt-8 border-t pt-4 text-[13px] text-muted-foreground">
               Sentences selected from the book by TextRank + MMR: central, non-redundant, in reading order.
             </p>
           )}
@@ -186,16 +183,16 @@ function Summary({ book }: { book: BookDetail }) {
 
         {keyPoints.length > 0 && (
           <section aria-labelledby="keypoints-heading">
-            <h2 id="keypoints-heading" className="mb-4 text-xl font-bold tracking-tight">
+            <h2 id="keypoints-heading" className="mb-6 text-[28px] leading-tight font-semibold">
               Key ideas
             </h2>
-            <ol className="grid gap-3 sm:grid-cols-2">
+            <ol className="grid gap-4 sm:grid-cols-2">
               {keyPoints.map((point, i) => (
-                <li key={i} className="flex gap-3 rounded-lg border bg-white p-4 text-[15px] leading-relaxed">
-                  <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-ink-secondary">
-                    {i + 1}
+                <li key={i} className="flex flex-col gap-3 rounded-[12px] border bg-surface p-6">
+                  <span className="font-display text-[13px] font-semibold text-action tabular-nums">
+                    {String(i + 1).padStart(2, '0')}
                   </span>
-                  {point}
+                  <p className="text-base leading-relaxed text-ink-secondary">{point}</p>
                 </li>
               ))}
             </ol>
@@ -204,29 +201,37 @@ function Summary({ book }: { book: BookDetail }) {
 
         {book.chapters.length > 0 && (
           <section aria-labelledby="chapters-heading">
-            <h2 id="chapters-heading" className="mb-4 text-xl font-bold tracking-tight">
+            <h2 id="chapters-heading" className="mb-6 text-[28px] leading-tight font-semibold">
               Chapters
             </h2>
-            <div className="flex flex-col gap-3">
-              {book.chapters.map((ch) => {
+            <div className="flex flex-col gap-4">
+              {book.chapters.map((ch, i) => {
                 const text = (useAi && ch.ai_summary) || ch.summary_extractive
                 return (
                   <article
                     key={ch.id}
                     id={`chapter-${ch.position}`}
-                    className="scroll-mt-20 rounded-lg border bg-white p-5 sm:p-6"
+                    className="scroll-mt-24 rounded-[12px] border bg-surface p-6 sm:p-8"
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                      <h3 className="font-serif text-lg leading-snug font-semibold">{ch.title}</h3>
-                      <span className="text-xs text-muted-foreground tabular-nums">
+                      <h3 className="flex items-baseline gap-3 font-serif text-xl leading-snug font-semibold tracking-normal">
+                        <span className="font-display text-[13px] font-semibold text-muted-foreground tabular-nums">
+                          {String(i + 1).padStart(2, '0')}
+                        </span>
+                        {ch.title}
+                      </h3>
+                      <span className="text-[13px] text-muted-foreground tabular-nums">
                         {ch.start_page === ch.end_page ? `p. ${ch.start_page}` : `pp. ${ch.start_page}–${ch.end_page}`}
                       </span>
                     </div>
-                    <p className="mt-2.5 text-[15px] leading-relaxed text-ink-secondary">{text}</p>
+                    <p className="mt-3 text-base leading-[1.7] text-ink-secondary">{text}</p>
                     {ch.keywords.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
+                      <div className="mt-4 flex flex-wrap gap-1.5">
                         {ch.keywords.map((k) => (
-                          <span key={k} className="rounded-xs bg-muted px-1.5 py-0.5 text-[11px] text-ink-secondary">
+                          <span
+                            key={k}
+                            className="inline-flex h-6 items-center rounded-[8px] bg-sunk px-2 text-[13px] text-ink-secondary"
+                          >
                             {k}
                           </span>
                         ))}
@@ -240,17 +245,17 @@ function Summary({ book }: { book: BookDetail }) {
         )}
       </div>
 
-      <aside className="flex flex-col gap-8 lg:sticky lg:top-20 lg:self-start">
+      <aside className="flex flex-col gap-10 lg:sticky lg:top-24 lg:self-start">
         {book.keywords.length > 0 && (
           <div>
-            <h2 className="mb-3 text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">Keywords</h2>
+            <h2 className="mb-3 font-sans text-[13px] font-medium tracking-normal text-muted-foreground">Keywords</h2>
             <div className="flex flex-wrap gap-1.5">
               {book.keywords.map((k) => (
                 <Link
                   key={k}
                   to="/"
                   search={{ q: k }}
-                  className="rounded-full border bg-white px-2.5 py-1 text-xs text-ink-secondary hover:border-primary/40 hover:text-primary"
+                  className="inline-flex h-7 items-center rounded-[8px] border bg-surface px-2.5 text-[13px] text-ink-secondary transition-colors duration-150 hover:border-action/40 hover:text-action"
                 >
                   {k}
                 </Link>
@@ -260,13 +265,13 @@ function Summary({ book }: { book: BookDetail }) {
         )}
         {book.chapters.length > 1 && (
           <nav aria-label="Chapters" className="hidden lg:block">
-            <h2 className="mb-3 text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">Contents</h2>
-            <ol className="flex max-h-[60vh] flex-col gap-0.5 overflow-y-auto pr-1">
+            <h2 className="mb-3 font-sans text-[13px] font-medium tracking-normal text-muted-foreground">Contents</h2>
+            <ol className="-mx-2 flex max-h-[60vh] flex-col overflow-y-auto">
               {book.chapters.map((ch) => (
                 <li key={ch.id}>
                   <a
                     href={`#chapter-${ch.position}`}
-                    className="block truncate rounded-sm px-2 py-1 text-sm text-ink-secondary hover:bg-white hover:text-foreground"
+                    className="block truncate rounded-[8px] px-2 py-1.5 text-sm text-ink-secondary transition-colors duration-150 hover:bg-sunk hover:text-ink"
                   >
                     {ch.title}
                   </a>
@@ -282,7 +287,7 @@ function Summary({ book }: { book: BookDetail }) {
 
 function Prose({ text }: { text: string }) {
   return (
-    <div className="flex max-w-[68ch] flex-col gap-4 font-serif text-[1.13rem] leading-[1.7] text-ink-secondary">
+    <div className="flex max-w-[66ch] flex-col gap-5 font-serif text-[18px] leading-[1.7] text-ink sm:text-[19px]">
       {text.split(/\n{2,}/).map((para, i) => (
         <p key={i}>{para}</p>
       ))}
@@ -293,12 +298,12 @@ function Prose({ text }: { text: string }) {
 function ProcessingPanel({ queued, startedAt }: { queued: boolean; startedAt: string | null }) {
   const elapsed = useElapsed(queued ? null : startedAt)
   return (
-    <div className="flex flex-col items-center rounded-lg border bg-white px-6 py-14 text-center shadow-soft">
-      <Loader2 className="size-6 animate-spin text-primary" />
-      <h2 className="mt-4 text-lg font-semibold">{queued ? 'Waiting in line…' : 'Reading the book…'}</h2>
+    <div className="flex flex-col items-center rounded-[12px] border bg-surface px-6 py-16 text-center">
+      <Loader2 className="size-6 animate-spin text-action" />
+      <h2 className="mt-4 text-xl font-semibold">{queued ? 'Waiting in line…' : 'Reading the book…'}</h2>
       {elapsed !== null && (
         <p
-          className="mt-2 rounded-full bg-muted px-3 py-1 font-mono text-sm text-ink-secondary tabular-nums"
+          className="mt-3 font-display text-[34px] leading-none font-semibold tracking-[-0.035em] text-ink tabular-nums"
           aria-label="Time elapsed"
           role="timer"
         >
@@ -316,7 +321,7 @@ function ProcessingPanel({ queued, startedAt }: { queued: boolean; startedAt: st
 function FailedPanel({ book }: { book: BookDetail }) {
   const reprocess = useReprocessBook()
   return (
-    <div className="flex flex-col items-center rounded-lg border border-destructive/20 bg-white px-6 py-12 text-center">
+    <div className="flex flex-col items-center rounded-[12px] border border-destructive/25 bg-surface px-6 py-14 text-center">
       <AlertCircle className="size-6 text-destructive" />
       <h2 className="mt-3 text-lg font-semibold">We couldn't summarize this book</h2>
       <p className="mt-1.5 max-w-md text-sm text-muted-foreground">{book.processing_error}</p>
@@ -342,7 +347,7 @@ function BookActions({ book }: { book: BookDetail }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="shrink-0 bg-white" aria-label="Book actions">
+          <Button variant="outline" size="icon" className="shrink-0" aria-label="Book actions">
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
@@ -426,7 +431,10 @@ function EditableText({
             setEditing(false)
           }
         }}
-        className={cn('h-auto rounded-xs bg-white px-1.5 py-0.5 md:text-[length:inherit]', className)}
+        className={cn(
+          'h-auto rounded-[8px] border-action bg-surface px-1.5 py-0.5 ring-[3px] ring-action/20 md:text-[length:inherit]',
+          className,
+        )}
       />
     )
   }

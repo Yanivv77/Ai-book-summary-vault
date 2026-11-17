@@ -66,7 +66,7 @@ def main() -> int:
         # Personal library metadata
         page.get_by_role("radiogroup", name="Reading status").get_by_role("radio", name="Reading", exact=True).click()
         page.get_by_role("radio", name="4 stars").click()
-        page.get_by_role("button", name="Tag").click()
+        page.get_by_role("button", name="Add tag").click()
         page.get_by_placeholder("Add a tag…").fill("smoke test")
         page.keyboard.press("Enter")
         expect(page.get_by_role("button", name="Remove tag smoke test")).to_be_visible()
