@@ -29,7 +29,8 @@ _RE_APPENDIX = re.compile(r"^\s*appendix\s+(?:[A-Z]|\d+)\b.*$", re.I)
 _RE_PAGENO = re.compile(r"^(?:page\s+)?\d+$|^-\s*\d+\s*-$", re.I)
 _SKIP_TITLES = re.compile(
     r"^(cover|title( page)?|half title|copyright|contents|table of contents|dedication|epigraph|"
-    r"also by|praise for|about the (author|publisher)|index|bibliography|references|notes|endnotes|"
+    r"also by|praise for|about the (author|publisher)|index|(selected |select )?bibliography|references|"
+    r"notes|endnotes|sources|works cited|"
     r"acknowledg(e)?ments?|other books|newsletter|sign up|landmarks|list of (figures|tables)|"
     r"glossary|further reading|credits|permissions|colophon|imprint|uncopyright|license|"
     r"about this (e)?book|transcriber'?s note)\b",

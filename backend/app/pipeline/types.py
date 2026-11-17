@@ -74,5 +74,4 @@ class BookAnalysis:
     key_points: list[str]
     keywords: list[str]
     chapters: list[ChapterAnalysis]
-    chunks: list[Chunk]
-    chunk_embeddings: list[list[float]]
+    chunks: list[Chunk]  # retrieval passages (~1k chars), embedded via BookAnalyzer.embed_passages

@@ -96,6 +96,29 @@ def test_upload_processes_book(client, uploaded):
     assert book["summary_extractive"]
     assert book["key_points"]
     assert book["ai_summary"] is None  # no API key in tests
+    assert book["processing_started_at"] <= book["processed_at"]
+
+
+def test_passages_are_indexed_after_summary(client, uploaded):
+    from app.core.db import get_engine
+
+    with get_engine().connect() as conn:
+        count = conn.execute(text("SELECT count(*) FROM passages WHERE book_id = :id"), {"id": uploaded["id"]})
+        assert count.scalar() > 0
+
+
+def test_crash_marks_book_failed_instead_of_stuck(client, uploaded, monkeypatch):
+    from app.services import processing
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("simulated crash")
+
+    monkeypatch.setattr(processing.get_analyzer(), "analyze", boom)
+    url = f"/api/books/{uploaded['id']}"
+    assert client.post(f"{url}/reprocess").status_code == 200
+    book = client.get(url).json()
+    assert book["processing_status"] == "failed"
+    assert "unexpectedly" in book["processing_error"]
 
 
 def test_search_matches_summary_text_with_snippet(client, uploaded):

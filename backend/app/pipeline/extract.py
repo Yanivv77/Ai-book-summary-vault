@@ -17,12 +17,43 @@ from .types import ExtractedDocument, OutlineEntry, Page
 
 log = logging.getLogger(__name__)
 
+_RE_PART = re.compile(r"^\s*(part|book|volume)\s+([ivxlc\d]+|one|two|three|four|five|six|seven|eight|nine|ten)\b", re.I)
 EPUB_PSEUDO_PAGE_CHARS = 2800
 MIN_TEXT_CHARS_PER_PAGE = 25
 
 
 class ExtractionError(ValueError):
     """Raised when a document has no extractable text (e.g. a scanned PDF)."""
+
+
+_RE_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+# A NUL with at least one adjacent letter (a lone NUL is just dropped by _RE_CONTROL).
+_RE_BROKEN_LIGATURE = re.compile(r"[A-Za-z]+\x00[A-Za-z\x00]*|\x00[A-Za-z][A-Za-z\x00]*")
+_LIGATURES = ("", "ff", "fi", "fl", "ffi", "ffl")  # "" = a stray NUL, just drop it
+
+
+def _repair_word(word: str) -> str:
+    """'di\\x00erent' -> 'different': try each ligature, keep the most frequent English word."""
+    from wordfreq import zipf_frequency
+
+    while "\x00" in word:
+        head, tail = word.split("\x00", 1)
+        options = [head + lig + tail for lig in _LIGATURES]
+        word = max(options, key=lambda w: zipf_frequency(w.replace("\x00", ""), "en"))
+    return word
+
+
+def _sanitize(text: str) -> str:
+    """Repair broken ligatures, then drop control characters (Postgres rejects NUL).
+
+    PDFs whose fonts lack a Unicode map for the fi/ff/fl ligature glyphs come out of
+    every extractor as NUL bytes in place of those letters (common in converted ebooks).
+    """
+    if "\x00" in text:
+        text = _RE_BROKEN_LIGATURE.sub(lambda m: _repair_word(m.group(0)), text)
+    return _RE_CONTROL.sub("", text)
 
 
 def extract_document(path: str | Path) -> ExtractedDocument:
@@ -34,6 +65,11 @@ def extract_document(path: str | Path) -> ExtractedDocument:
         doc = _extract_epub(path)
     else:
         raise ExtractionError(f"Unsupported file type: {suffix}")
+
+    doc.pages = [Page(p.number, _sanitize(p.text)) for p in doc.pages]
+    doc.title = _sanitize(doc.title).strip() or None if doc.title else None
+    doc.author = _sanitize(doc.author).strip() or None if doc.author else None
+    doc.outline = [OutlineEntry(_sanitize(e.title), e.page) for e in doc.outline]
 
     text_pages = sum(1 for p in doc.pages if len(p.text.strip()) >= MIN_TEXT_CHARS_PER_PAGE)
     if text_pages == 0:
@@ -81,22 +117,44 @@ def _extract_pdf_pdfminer(path: Path) -> list[Page]:
 
 
 def _pdf_outline(reader) -> list[OutlineEntry]:
-    """Top-level bookmarks only; nested lists in pypdf's outline are sub-levels."""
+    """Chapter-level bookmarks.
+
+    pypdf represents nesting as `[entry, [children...], entry, ...]`. A top-level
+    entry with children (e.g. "Part One") is replaced by its children (the
+    chapters); entries without children (Introduction, Epilogue) are kept.
+    Deeper levels (sections inside chapters) are ignored.
+    """
     try:
-        outline = reader.outline
+        outline = list(reader.outline or [])
     except Exception:
         return []
-    entries: list[OutlineEntry] = []
-    for item in outline or []:
-        if isinstance(item, list):
-            continue
+
+    def to_entry(item) -> OutlineEntry | None:
         try:
             page = reader.get_destination_page_number(item) + 1
         except Exception:
-            continue
+            return None
         title = re.sub(r"\s+", " ", str(getattr(item, "title", "") or "")).strip()
-        if title:
-            entries.append(OutlineEntry(title=title[:200], page=page))
+        return OutlineEntry(title=title[:200], page=page) if title else None
+
+    def children_of(i: int) -> list[OutlineEntry]:
+        nxt = outline[i + 1] if i + 1 < len(outline) else None
+        if not isinstance(nxt, list):
+            return []
+        return [e for c in nxt if not isinstance(c, list) and (e := to_entry(c))]
+
+    groups = [(item, children_of(i)) for i, item in enumerate(outline) if not isinstance(item, list)]
+    with_children = [g for g in groups if len(g[1]) >= 2]
+    # A few top-level groups each holding several entries => those groups are parts, not chapters.
+    few_big_groups = 0 < len(with_children) <= 5 and all(len(c) >= 3 for _, c in with_children)
+
+    entries: list[OutlineEntry] = []
+    for item, children in groups:
+        title = str(getattr(item, "title", "") or "")
+        if len(children) >= 2 and (_RE_PART.match(title) or few_big_groups):
+            entries.extend(children)
+        elif entry := to_entry(item):
+            entries.append(entry)
     entries.sort(key=lambda e: e.page)
     return entries
 

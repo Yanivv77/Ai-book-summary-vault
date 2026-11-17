@@ -19,6 +19,7 @@ from app.core.config import get_settings
 from app.core.db import get_engine
 from app.models import Book, Chapter, Passage, ProcessingStatus, utcnow
 from app.pipeline import BookAnalysis, BookAnalyzer, Embedder, ExtractionError, FastEmbedEmbedder
+from app.pipeline.types import Chunk
 
 from . import ai_summary, books
 
@@ -35,7 +36,7 @@ def get_analyzer() -> BookAnalyzer:
         if _analyzer is None:
             settings = get_settings()
             embedder: Embedder = FastEmbedEmbedder(settings.embedding_model, str(settings.embedding_cache_dir))
-            _analyzer = BookAnalyzer(embedder, index_passages=settings.index_passages)
+            _analyzer = BookAnalyzer(embedder)
         return _analyzer
 
 
@@ -68,29 +69,59 @@ def _paragraphs(sentences: list[str], per_paragraph: int = 3) -> str:
 
 
 def process_book(book_id: uuid.UUID) -> None:
+    """Job entry point. Never raises: a crash marks the book failed instead of leaving it 'processing'."""
+    try:
+        _process(book_id)
+    except Exception:
+        log.exception("processing failed for book %s", book_id)
+        try:
+            _fail(book_id, "Processing failed unexpectedly. Check the server logs and try again.")
+        except Exception:
+            log.exception("could not mark book %s as failed", book_id)
+
+
+def _process(book_id: uuid.UUID) -> None:
     with Session(get_engine()) as session:
         book = session.get(Book, book_id)
         if book is None:
             return
         book.processing_status = ProcessingStatus.processing
         book.processing_error = None
+        book.processing_started_at = utcnow()
         session.add(book)
         session.commit()
         path = books.file_path(book)
         title, author = book.title, book.author
 
+    analyzer = get_analyzer()
     try:
-        analysis = get_analyzer().analyze(path, progress=lambda stage: log.info("book %s: %s", book_id, stage))
-        polish = ai_summary.polish(analysis, analysis.title or title, analysis.author or author)
+        analysis = analyzer.analyze(path, progress=lambda stage: log.info("book %s: %s", book_id, stage))
     except ExtractionError as exc:
         _fail(book_id, str(exc))
         return
-    except Exception:
-        log.exception("processing failed for book %s", book_id)
-        _fail(book_id, "Processing failed unexpectedly. Check the server logs and try again.")
+    polish = ai_summary.polish(analysis, analysis.title or title, analysis.author or author)
+    if not _save(book_id, analysis, polish):
         return
 
-    _save(book_id, analysis, polish)
+    # The book is already 'ready' and visible; the retrieval index is built afterwards.
+    if get_settings().index_passages and analysis.chunks:
+        try:
+            _save_passages(book_id, analysis.chunks, analyzer.embed_passages(analysis.chunks))
+        except Exception:
+            log.exception("passage indexing failed for book %s (summary is unaffected)", book_id)
+
+
+def _save_passages(book_id: uuid.UUID, passages: list[Chunk], vectors: list[list[float]]) -> None:
+    with Session(get_engine()) as session:
+        if session.get(Book, book_id) is None:  # deleted meanwhile
+            return
+        session.execute(delete(Passage).where(col(Passage.book_id) == book_id))
+        session.add_all(
+            Passage(book_id=book_id, page=p.page_number, text=p.text, embedding=vec)
+            for p, vec in zip(passages, vectors, strict=True)
+        )
+        session.commit()
+    log.info("book %s: indexed %d passages", book_id, len(passages))
 
 
 def _fail(book_id: uuid.UUID, message: str) -> None:
@@ -105,11 +136,11 @@ def _fail(book_id: uuid.UUID, message: str) -> None:
         session.commit()
 
 
-def _save(book_id: uuid.UUID, analysis: BookAnalysis, polish: ai_summary.AiPolish | None) -> None:
+def _save(book_id: uuid.UUID, analysis: BookAnalysis, polish: ai_summary.AiPolish | None) -> bool:
     with Session(get_engine()) as session:
         book = session.get(Book, book_id)
         if book is None:  # deleted while processing
-            return
+            return False
 
         # Metadata from the file only fills in what the user hasn't set themselves.
         if analysis.title and book.title == books.title_from_filename(book.original_filename):
@@ -139,11 +170,6 @@ def _save(book_id: uuid.UUID, analysis: BookAnalysis, polish: ai_summary.AiPolis
                     keywords=ch.keywords,
                 )
             )
-        session.add_all(
-            Passage(book_id=book_id, page=c.page_number, text=c.text, embedding=vec)
-            for c, vec in zip(analysis.chunks, analysis.chunk_embeddings, strict=True)
-        )
-
         book.processing_status = ProcessingStatus.ready
         book.processing_error = None
         book.processed_at = book.updated_at = utcnow()
@@ -151,3 +177,4 @@ def _save(book_id: uuid.UUID, analysis: BookAnalysis, polish: ai_summary.AiPolis
         session.commit()
         books.refresh_search_vector(session, book_id)
     log.info("book %s ready (%d chapters)", book_id, len(analysis.chapters))
+    return True

@@ -44,6 +44,64 @@ def test_quality_filter_rejects_fragments_and_code():
     assert not is_quality_sentence(">>> print(michael) prints the value of the variable to the screen.")
 
 
+def test_extraction_strips_nul_and_control_characters(monkeypatch):
+    from app.pipeline import extract
+    from app.pipeline.types import ExtractedDocument, OutlineEntry, Page
+
+    dirty = ExtractedDocument(
+        pages=[Page(1, "Socrates asked\x07 questions.\nA di\x00erent \x00eld, re\x00ected.")],
+        title="The\x00 Title",
+        author="\x00",
+        outline=[OutlineEntry("Chapter\x00 1", 1)],
+    )
+    monkeypatch.setattr(extract, "_extract_pdf", lambda _path: dirty)
+    doc = extract.extract_document("book.pdf")
+    # NUL inside a word is a broken ligature: repaired; elsewhere it is dropped.
+    assert doc.pages[0].text == "Socrates asked questions.\nA different field, reflected."
+    assert doc.title == "The Title"
+    assert doc.author is None
+    assert doc.outline[0].title == "Chapter 1"
+
+
+class _FakeOutlineReader:
+    def __init__(self, outline):
+        self.outline = outline
+
+    def get_destination_page_number(self, item):
+        return item.page - 1
+
+
+def _item(title: str, page: int):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(title=title, page=page)
+
+
+def test_outline_expands_parts_but_not_chapter_sections():
+    from app.pipeline.extract import _pdf_outline
+
+    parts = _FakeOutlineReader(
+        [
+            _item("Introduction", 3),
+            _item("Part One: Dawn", 10),
+            [_item("Chapter 1: Marcus", 11), _item("Chapter 2: Socrates", 20)],
+            _item("Part Two: Noon", 30),
+            [_item("Chapter 3: Rousseau", 31), _item("Chapter 4: Thoreau", 40)],
+            _item("Epilogue", 50),
+        ]
+    )
+    assert [e.title for e in _pdf_outline(parts)] == [
+        "Introduction", "Chapter 1: Marcus", "Chapter 2: Socrates", "Chapter 3: Rousseau", "Chapter 4: Thoreau",
+        "Epilogue",
+    ]  # fmt: skip
+
+    chapters = _FakeOutlineReader(
+        [_item(f"Chapter {i}", i * 10) if j == 0 else [_item(f"{i}.{k}", i * 10 + k) for k in range(1, 4)]
+         for i in range(1, 9) for j in range(2)]
+    )  # fmt: skip
+    assert [e.title for e in _pdf_outline(chapters)] == [f"Chapter {i}" for i in range(1, 9)]
+
+
 def test_keywords_are_deduplicated():
     from tests.conftest import TOPICS
 
@@ -74,4 +132,5 @@ def test_analyzer_end_to_end(book_pdf):
     assert "sleep" in joined
     assert "saving" in joined or "budget" in joined or "debt" in joined
     assert result.key_points
-    assert len(result.chunks) == len(result.chunk_embeddings)
+    assert result.chunks
+    assert all(len(p.text) >= 200 for p in result.chunks)

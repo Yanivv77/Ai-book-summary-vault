@@ -24,3 +24,8 @@ backend/.cache/
 .idea/
 playwright-report/
 test-results/
+
+# Books dropped into the repo for local testing
+/*.pdf
+/*.epub
+*:Zone.Identifier

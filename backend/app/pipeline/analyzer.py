@@ -94,9 +94,8 @@ def _chapter_target(n_candidates: int, n_pages: int) -> int:
 
 
 class BookAnalyzer:
-    def __init__(self, embedder: Embedder, *, index_passages: bool = True) -> None:
+    def __init__(self, embedder: Embedder) -> None:
         self.embedder = embedder
-        self.index_passages = index_passages
 
     def analyze(self, path: str | Path, progress: ProgressFn | None = None) -> BookAnalysis:
         started = time.perf_counter()
@@ -174,10 +173,6 @@ class BookAnalyzer:
         summary = [pool[i] for i in result.indices]
         key_points = self._key_points(pool, pool_vecs, result.salience)
 
-        # 7) passage embeddings for retrieval (pgvector)
-        report("indexing")
-        index_chunks = _passages(chunks) if self.index_passages else []
-        chunk_vecs = self.embedder.embed([c.text for c in index_chunks])
         report("done")
 
         log.info(
@@ -192,9 +187,17 @@ class BookAnalyzer:
             key_points=key_points,
             keywords=keywords[:15],
             chapters=chapters,
-            chunks=index_chunks,
-            chunk_embeddings=[v.tolist() for v in chunk_vecs],
+            # Retrieval passages are split here but embedded separately (`embed_passages`):
+            # it is the slowest step and the summary shouldn't wait for it.
+            chunks=_passages(chunks),
         )
+
+    def embed_passages(self, passages: list[Chunk]) -> list[list[float]]:
+        """Embeddings for retrieval (pgvector). Slow on big books; run after the summary is saved."""
+        started = time.perf_counter()
+        vectors = self.embedder.embed([p.text for p in passages])
+        log.info("embedded %d passages in %.1fs", len(passages), time.perf_counter() - started)
+        return [v.tolist() for v in vectors]
 
     # ---------------------------------------------------------------- helpers
     @staticmethod

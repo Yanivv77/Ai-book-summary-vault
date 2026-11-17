@@ -19,7 +19,6 @@ ANALYSIS = BookAnalysis(
     keywords=["soil"],
     chapters=[ChapterAnalysis("Ch 1", 1, 10, ["Soil matters."], ["soil"])],
     chunks=[],
-    chunk_embeddings=[],
 )
 
 

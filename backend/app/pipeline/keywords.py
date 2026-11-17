@@ -30,6 +30,11 @@ _EXTRA_STOP = {
     "point", "start", "word", "words", "pages", "book", "chapters", "following", "shown",
     "does", "thou", "thee", "thy", "thine", "thyself", "dost", "doth", "hast", "hath", "wilt",
     "shalt", "didst", "art", "unto", "ye", "upon", "shall", "consider",
+    # contraction fragments ("don't" -> "don") and generic narrative verbs/nouns
+    "did", "don", "didn", "doesn", "isn", "wasn", "aren", "won", "couldn", "wouldn", "shouldn", "haven", "ll",
+    "ve", "think", "thought", "day", "days", "year", "years", "old", "went", "came", "told", "asked", "say",
+    "tell", "look", "looked", "feel", "felt", "seems", "maybe", "perhaps", "yes", "okay",
+    "university press", "press",
 }  # fmt: skip
 _STOP = frozenset(ENGLISH_STOP_WORDS) | _EXTRA_STOP
 
