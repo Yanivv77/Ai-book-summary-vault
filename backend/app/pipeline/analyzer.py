@@ -223,7 +223,8 @@ class BookAnalyzer:
             start_page=section.start_page,
             end_page=section.end_page,
             summary_sentences=[sents[i] for i in result.indices],
-            keywords=extract_keywords(text, top_k=6),
+            # Short texts make one-off 3-word phrases look significant; cap at 2 words.
+            keywords=extract_keywords(text, top_k=6, max_ngram=2),
         )
 
     def _pool(

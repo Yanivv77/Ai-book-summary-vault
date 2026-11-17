@@ -167,5 +167,5 @@ def _dedupe(ranked: list[tuple[str, float]], top_k: int) -> list[tuple[str, floa
     return out
 
 
-def extract_keywords(text: str, top_k: int = 25) -> list[str]:
-    return [phrase for phrase, _ in KeywordExtractor().extract(text, top_k=top_k)]
+def extract_keywords(text: str, top_k: int = 25, max_ngram: int = 3) -> list[str]:
+    return [phrase for phrase, _ in KeywordExtractor(max_ngram=max_ngram).extract(text, top_k=top_k)]

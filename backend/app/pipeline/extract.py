@@ -63,7 +63,7 @@ def _extract_pdf(path: Path) -> ExtractedDocument:
     meta = reader.metadata or {}
     return ExtractedDocument(
         pages=pages,
-        title=_clean_meta(getattr(meta, "title", None)),
+        title=_clean_meta(getattr(meta, "title", None)) or _title_from_first_page(pages),
         author=_clean_meta(getattr(meta, "author", None)),
         outline=_pdf_outline(reader),
     )
@@ -99,6 +99,24 @@ def _pdf_outline(reader) -> list[OutlineEntry]:
             entries.append(OutlineEntry(title=title[:200], page=page))
     entries.sort(key=lambda e: e.page)
     return entries
+
+
+def _title_from_first_page(pages: list[Page]) -> str | None:
+    """Fallback when PDF metadata has no title: the first title-like line of the first text page."""
+    for page in pages[:3]:
+        for line in (ln.strip() for ln in page.text.splitlines()):
+            if not line:
+                continue
+            words = re.findall(r"[A-Za-z][\w'-]*", line)
+            long_words = [w for w in words if len(w) > 3]
+            looks_like_title = (
+                3 <= len(line) <= 80
+                and 1 <= len(words) <= 12
+                and not line.endswith((".", ",", ";"))
+                and sum(w[0].isupper() for w in long_words) >= max(1, len(long_words) // 2)
+            )
+            return line if looks_like_title else None
+    return None
 
 
 def _clean_meta(value: object) -> str | None:
