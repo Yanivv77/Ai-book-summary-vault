@@ -29,6 +29,14 @@ class UnsupportedFileError(ValueError):
     pass
 
 
+class DuplicateBookError(ValueError):
+    """The exact same file (by SHA-256) is already in the library."""
+
+    def __init__(self, existing: Book) -> None:
+        super().__init__(f"“{existing.title}” is already in your library.")
+        self.existing = existing
+
+
 # --------------------------------------------------------------------- mapping
 def _preview(book: Book) -> str | None:
     text_ = book.ai_summary or book.summary_extractive
@@ -79,6 +87,11 @@ def create_book(session: Session, filename: str, stream: BinaryIO) -> Book:
     book_id = uuid.uuid4()
     dest = storage.book_path(book_id, ext)
     size, sha = storage.save_stream(stream, dest, get_settings().max_upload_mb * 1024 * 1024)
+
+    existing = session.exec(select(Book).where(Book.file_sha256 == sha)).first()
+    if existing is not None:
+        storage.delete_file(dest)
+        raise DuplicateBookError(existing)
 
     book = Book(
         id=book_id,

@@ -119,6 +119,14 @@ class BookUpdate(BaseModel):
         return out
 
 
+class DuplicateBook(BaseModel):
+    """Returned with 409 when the uploaded file is already in the library."""
+
+    detail: str
+    book_id: uuid.UUID
+    title: str
+
+
 class TagCount(BaseModel):
     name: str
     count: int

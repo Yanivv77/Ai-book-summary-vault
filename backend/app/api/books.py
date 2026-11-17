@@ -4,12 +4,13 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from app.core.db import SessionDep
 from app.models import FileFormat, ProcessingStatus, ReadingStatus
-from app.schemas import BookDetail, BookPage, BookSort, BookUpdate
-from app.services import books, processing
+from app.schemas import BookDetail, BookPage, BookSort, BookUpdate, DuplicateBook
+from app.services import books, export, processing
+from app.services.export import SummaryVariant
 from app.services.storage import UploadTooLargeError
 
 router = APIRouter(prefix="/books", tags=["books"])
@@ -45,9 +46,16 @@ def list_books(
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
-    responses={400: {"description": "Unsupported file"}, 413: {"description": "File too large"}},
+    response_model=BookDetail,
+    responses={
+        400: {"description": "Unsupported file"},
+        409: {"model": DuplicateBook, "description": "The same file is already in the library"},
+        413: {"description": "File too large"},
+    },
 )
-def upload_book(session: SessionDep, file: Annotated[UploadFile, File(description="PDF or EPUB")]) -> BookDetail:
+def upload_book(
+    session: SessionDep, file: Annotated[UploadFile, File(description="PDF or EPUB")]
+) -> BookDetail | JSONResponse:
     """Store the file and queue it for analysis. Poll the book until `processing_status` is `ready`."""
     try:
         book = books.create_book(session, file.filename or "upload", file.file)
@@ -55,6 +63,9 @@ def upload_book(session: SessionDep, file: Annotated[UploadFile, File(descriptio
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
     except UploadTooLargeError as exc:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, str(exc)) from exc
+    except books.DuplicateBookError as exc:
+        body = DuplicateBook(detail=str(exc), book_id=exc.existing.id, title=exc.existing.title)
+        return JSONResponse(status_code=status.HTTP_409_CONFLICT, content=body.model_dump(mode="json"))
     processing.enqueue(book.id)
     return books.to_detail(books.get_book(session, book.id))
 
@@ -85,6 +96,29 @@ def reprocess_book(session: SessionDep, book_id: uuid.UUID) -> BookDetail:
     book = books.mark_queued(session, book_id)
     processing.enqueue(book_id)
     return books.to_detail(book)
+
+
+@router.get(
+    "/{book_id}/export",
+    response_class=PlainTextResponse,
+    responses={
+        **NOT_FOUND,
+        409: {"description": "Book is not summarized yet"},
+        200: {"content": {"text/markdown": {}}},
+    },
+)
+def export_book_summary(
+    session: SessionDep, book_id: uuid.UUID, variant: SummaryVariant = SummaryVariant.auto
+) -> PlainTextResponse:
+    """The summary, key ideas, keywords and chapter summaries as a Markdown file."""
+    book = _get_or_404(session, book_id)
+    if book.processing_status != ProcessingStatus.ready:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This book has not been summarized yet")
+    return PlainTextResponse(
+        export.to_markdown(book, variant),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{export.filename_for(book)}"'},
+    )
 
 
 @router.get(

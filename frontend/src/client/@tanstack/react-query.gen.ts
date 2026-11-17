@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteBook, downloadBookFile, getBook, getLibraryStats, health, listBooks, listTags, type Options, reprocessBook, updateBook, uploadBook } from '../sdk.gen';
-import type { DeleteBookData, DeleteBookError, DeleteBookResponse, DownloadBookFileData, DownloadBookFileError, DownloadBookFileResponse, GetBookData, GetBookError, GetBookResponse, GetLibraryStatsData, GetLibraryStatsResponse, HealthData, HealthResponse, ListBooksData, ListBooksError, ListBooksResponse, ListTagsData, ListTagsResponse, ReprocessBookData, ReprocessBookError, ReprocessBookResponse, UpdateBookData, UpdateBookError, UpdateBookResponse, UploadBookData, UploadBookError, UploadBookResponse } from '../types.gen';
+import { deleteBook, downloadBookFile, exportBookSummary, getBook, getLibraryStats, health, listBooks, listTags, type Options, reprocessBook, updateBook, uploadBook } from '../sdk.gen';
+import type { DeleteBookData, DeleteBookError, DeleteBookResponse, DownloadBookFileData, DownloadBookFileError, DownloadBookFileResponse, ExportBookSummaryData, ExportBookSummaryError, ExportBookSummaryResponse, GetBookData, GetBookError, GetBookResponse, GetLibraryStatsData, GetLibraryStatsResponse, HealthData, HealthResponse, ListBooksData, ListBooksError, ListBooksResponse, ListTagsData, ListTagsResponse, ReprocessBookData, ReprocessBookError, ReprocessBookResponse, UpdateBookData, UpdateBookError, UpdateBookResponse, UploadBookData, UploadBookError, UploadBookResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -203,6 +203,26 @@ export const reprocessBookMutation = (options?: Partial<Options<ReprocessBookDat
     };
     return mutationOptions;
 };
+
+export const exportBookSummaryQueryKey = (options: Options<ExportBookSummaryData>) => createQueryKey('exportBookSummary', options);
+
+/**
+ * Export Book Summary
+ *
+ * The summary, key ideas, keywords and chapter summaries as a Markdown file.
+ */
+export const exportBookSummaryOptions = (options: Options<ExportBookSummaryData>) => queryOptions<ExportBookSummaryResponse, ExportBookSummaryError, ExportBookSummaryResponse, ReturnType<typeof exportBookSummaryQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await exportBookSummary({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: exportBookSummaryQueryKey(options)
+});
 
 export const downloadBookFileQueryKey = (options: Options<DownloadBookFileData>) => createQueryKey('downloadBookFile', options);
 

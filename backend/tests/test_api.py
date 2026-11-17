@@ -74,8 +74,15 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator:
 
 
 @pytest.fixture(scope="module")
-def uploaded(client, tmp_path_factory) -> dict:
-    pdf = write_book_pdf(tmp_path_factory.mktemp("books") / "a_practical-life.pdf")
+def book_file(tmp_path_factory) -> Path:
+    # Generated once: reportlab stamps each new PDF with a timestamp/ID, so a regenerated
+    # file would have different bytes (and a different fingerprint).
+    return write_book_pdf(tmp_path_factory.mktemp("books") / "a_practical-life.pdf")
+
+
+@pytest.fixture(scope="module")
+def uploaded(client, book_file) -> dict:
+    pdf = book_file
     with pdf.open("rb") as fh:
         res = client.post("/api/books", files={"file": ("a_practical-life.pdf", fh, "application/pdf")})
     assert res.status_code == 201, res.text
@@ -120,6 +127,11 @@ def test_crash_marks_book_failed_instead_of_stuck(client, uploaded, monkeypatch)
     assert book["processing_status"] == "failed"
     assert "unexpectedly" in book["processing_error"]
 
+    # Leave the shared book as later tests expect it: processed again, without the crash.
+    monkeypatch.undo()
+    assert client.post(f"{url}/reprocess").status_code == 200
+    assert client.get(url).json()["processing_status"] == "ready"
+
 
 def test_search_matches_summary_text_with_snippet(client, uploaded):
     res = client.get("/api/books", params={"q": "sleep"}).json()
@@ -147,6 +159,39 @@ def test_stats(client, uploaded):
     stats = client.get("/api/stats").json()
     assert stats["total"] == 1
     assert stats["reading"] + stats["want_to_read"] + stats["finished"] == 1
+
+
+def test_duplicate_upload_returns_existing_book(client, uploaded, book_file):
+    before = client.get("/api/stats").json()["total"]
+    with book_file.open("rb") as fh:  # identical bytes under a different name
+        res = client.post("/api/books", files={"file": ("same-book-renamed.pdf", fh, "application/pdf")})
+    assert res.status_code == 409
+    body = res.json()
+    assert body["book_id"] == uploaded["id"]
+    assert body["title"] == "A Practical Life"
+    assert "already in your library" in body["detail"]
+    assert client.get("/api/stats").json()["total"] == before  # nothing was added
+    storage = Path(os.environ["STORAGE_DIR"]) / "books"
+    assert len(list(storage.glob("*.pdf"))) == before  # the duplicate's file was removed
+
+
+def test_export_markdown(client, uploaded):
+    from app.services.export import EN_DASH
+
+    url = f"/api/books/{uploaded['id']}/export"
+    res = client.get(url)
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/markdown")
+    assert 'filename="a-practical-life-summary.md"' in res.headers["content-disposition"]
+    md = res.text
+    assert md.startswith("# A Practical Life\n")
+    assert "*Test Author · 18 pages*" in md
+    expected = ["## Summary", "## Key ideas", "## Chapters", "### 1. Chapter 1: Gardening Basics", f"*pp. 1{EN_DASH}6*"]
+    for part in expected:
+        assert part in md
+    assert "extracted with TextRank + MMR" in md
+    assert client.get(url, params={"variant": "extracted"}).status_code == 200
+    assert client.get(url, params={"variant": "nonsense"}).status_code == 422
 
 
 def test_rejects_unsupported_file(client):

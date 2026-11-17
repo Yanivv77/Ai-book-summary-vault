@@ -152,6 +152,16 @@
           "400": {
             "description": "Unsupported file"
           },
+          "409": {
+            "description": "The same file is already in the library",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateBook"
+                }
+              }
+            }
+          },
           "413": {
             "description": "File too large"
           },
@@ -340,6 +350,66 @@
           },
           "409": {
             "description": "Already processing"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/{book_id}/export": {
+      "get": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Export Book Summary",
+        "description": "The summary, key ideas, keywords and chapter summaries as a Markdown file.",
+        "operationId": "export_book_summary",
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Book Id"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SummaryVariant",
+              "default": "auto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/markdown": {}
+            }
+          },
+          "404": {
+            "description": "Book not found"
+          },
+          "409": {
+            "description": "Book is not summarized yet"
           },
           "422": {
             "description": "Validation Error",
@@ -959,6 +1029,31 @@
         ],
         "title": "ChapterRead"
       },
+      "DuplicateBook": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Book Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "book_id",
+          "title"
+        ],
+        "title": "DuplicateBook",
+        "description": "Returned with 409 when the uploaded file is already in the library."
+      },
       "FileFormat": {
         "type": "string",
         "enum": [
@@ -1054,6 +1149,15 @@
           "finished"
         ],
         "title": "ReadingStatus"
+      },
+      "SummaryVariant": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "rewritten",
+          "extracted"
+        ],
+        "title": "SummaryVariant"
       },
       "TagCount": {
         "properties": {

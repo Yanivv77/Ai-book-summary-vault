@@ -241,6 +241,26 @@ export type ChapterRead = {
 };
 
 /**
+ * DuplicateBook
+ *
+ * Returned with 409 when the uploaded file is already in the library.
+ */
+export type DuplicateBook = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Book Id
+     */
+    book_id: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * FileFormat
  */
 export type FileFormat = 'pdf' | 'epub';
@@ -308,6 +328,11 @@ export type ProcessingStatus = 'queued' | 'processing' | 'ready' | 'failed';
  * ReadingStatus
  */
 export type ReadingStatus = 'want_to_read' | 'reading' | 'finished';
+
+/**
+ * SummaryVariant
+ */
+export type SummaryVariant = 'auto' | 'rewritten' | 'extracted';
 
 /**
  * TagCount
@@ -412,6 +437,10 @@ export type UploadBookErrors = {
      * Unsupported file
      */
     400: unknown;
+    /**
+     * The same file is already in the library
+     */
+    409: DuplicateBook;
     /**
      * File too large
      */
@@ -572,6 +601,46 @@ export type ReprocessBookResponses = {
 };
 
 export type ReprocessBookResponse = ReprocessBookResponses[keyof ReprocessBookResponses];
+
+export type ExportBookSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Book Id
+         */
+        book_id: string;
+    };
+    query?: {
+        variant?: SummaryVariant;
+    };
+    url: '/api/books/{book_id}/export';
+};
+
+export type ExportBookSummaryErrors = {
+    /**
+     * Book not found
+     */
+    404: unknown;
+    /**
+     * Book is not summarized yet
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ExportBookSummaryError = ExportBookSummaryErrors[keyof ExportBookSummaryErrors];
+
+export type ExportBookSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type ExportBookSummaryResponse = ExportBookSummaryResponses[keyof ExportBookSummaryResponses];
 
 export type DownloadBookFileData = {
     body?: never;

@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteBookData, DeleteBookErrors, DeleteBookResponses, DownloadBookFileData, DownloadBookFileErrors, DownloadBookFileResponses, GetBookData, GetBookErrors, GetBookResponses, GetLibraryStatsData, GetLibraryStatsResponses, HealthData, HealthResponses, ListBooksData, ListBooksErrors, ListBooksResponses, ListTagsData, ListTagsResponses, ReprocessBookData, ReprocessBookErrors, ReprocessBookResponses, UpdateBookData, UpdateBookErrors, UpdateBookResponses, UploadBookData, UploadBookErrors, UploadBookResponses } from './types.gen';
+import type { DeleteBookData, DeleteBookErrors, DeleteBookResponses, DownloadBookFileData, DownloadBookFileErrors, DownloadBookFileResponses, ExportBookSummaryData, ExportBookSummaryErrors, ExportBookSummaryResponses, GetBookData, GetBookErrors, GetBookResponses, GetLibraryStatsData, GetLibraryStatsResponses, HealthData, HealthResponses, ListBooksData, ListBooksErrors, ListBooksResponses, ListTagsData, ListTagsResponses, ReprocessBookData, ReprocessBookErrors, ReprocessBookResponses, UpdateBookData, UpdateBookErrors, UpdateBookResponses, UploadBookData, UploadBookErrors, UploadBookResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -64,6 +64,13 @@ export const updateBook = <ThrowOnError extends boolean = true>(options: Options
  * Reprocess Book
  */
 export const reprocessBook = <ThrowOnError extends boolean = true>(options: Options<ReprocessBookData, ThrowOnError>): RequestResult<ReprocessBookResponses, ReprocessBookErrors, ThrowOnError> => (options.client ?? client).post<ReprocessBookResponses, ReprocessBookErrors, ThrowOnError>({ url: '/api/books/{book_id}/reprocess', ...options });
+
+/**
+ * Export Book Summary
+ *
+ * The summary, key ideas, keywords and chapter summaries as a Markdown file.
+ */
+export const exportBookSummary = <ThrowOnError extends boolean = true>(options: Options<ExportBookSummaryData, ThrowOnError>): RequestResult<ExportBookSummaryResponses, ExportBookSummaryErrors, ThrowOnError> => (options.client ?? client).get<ExportBookSummaryResponses, ExportBookSummaryErrors, ThrowOnError>({ url: '/api/books/{book_id}/export', ...options });
 
 /**
  * Download Book File
