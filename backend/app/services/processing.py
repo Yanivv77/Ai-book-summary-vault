@@ -1,0 +1,153 @@
+"""Book processing jobs: run the pipeline, optional AI polish, persist results.
+
+Jobs run on a single background worker thread so heavy NLP work never competes
+with itself on a small VPS. On startup, books left `queued`/`processing` by a
+previous run are re-enqueued, so a restart never strands a book.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import uuid
+from concurrent.futures import Future, ThreadPoolExecutor
+
+from sqlalchemy import delete
+from sqlmodel import Session, col, select
+
+from app.core.config import get_settings
+from app.core.db import get_engine
+from app.models import Book, Chapter, Passage, ProcessingStatus, utcnow
+from app.pipeline import BookAnalysis, BookAnalyzer, Embedder, ExtractionError, FastEmbedEmbedder
+
+from . import ai_summary, books
+
+log = logging.getLogger(__name__)
+
+_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="book-worker")
+_analyzer: BookAnalyzer | None = None
+_analyzer_lock = threading.Lock()
+
+
+def get_analyzer() -> BookAnalyzer:
+    global _analyzer
+    with _analyzer_lock:
+        if _analyzer is None:
+            settings = get_settings()
+            embedder: Embedder = FastEmbedEmbedder(settings.embedding_model, str(settings.embedding_cache_dir))
+            _analyzer = BookAnalyzer(embedder, index_passages=settings.index_passages)
+        return _analyzer
+
+
+def set_analyzer(analyzer: BookAnalyzer) -> None:
+    """Test hook: inject an analyzer (e.g. with the hashing embedder)."""
+    global _analyzer
+    _analyzer = analyzer
+
+
+def enqueue(book_id: uuid.UUID) -> Future[None]:
+    return _executor.submit(process_book, book_id)
+
+
+def resume_pending() -> int:
+    with Session(get_engine()) as session:
+        ids = session.exec(
+            select(Book.id).where(
+                col(Book.processing_status).in_([ProcessingStatus.queued, ProcessingStatus.processing])
+            )
+        ).all()
+    for book_id in ids:
+        enqueue(book_id)
+    return len(ids)
+
+
+def _paragraphs(sentences: list[str], per_paragraph: int = 3) -> str:
+    """BookAnalyzer's `paragraphize`: group selected sentences into short paragraphs."""
+    paras = [" ".join(sentences[i : i + per_paragraph]) for i in range(0, len(sentences), per_paragraph)]
+    return "\n\n".join(paras)
+
+
+def process_book(book_id: uuid.UUID) -> None:
+    with Session(get_engine()) as session:
+        book = session.get(Book, book_id)
+        if book is None:
+            return
+        book.processing_status = ProcessingStatus.processing
+        book.processing_error = None
+        session.add(book)
+        session.commit()
+        path = books.file_path(book)
+        title, author = book.title, book.author
+
+    try:
+        analysis = get_analyzer().analyze(path, progress=lambda stage: log.info("book %s: %s", book_id, stage))
+        polish = ai_summary.polish(analysis, analysis.title or title, analysis.author or author)
+    except ExtractionError as exc:
+        _fail(book_id, str(exc))
+        return
+    except Exception:
+        log.exception("processing failed for book %s", book_id)
+        _fail(book_id, "Processing failed unexpectedly. Check the server logs and try again.")
+        return
+
+    _save(book_id, analysis, polish)
+
+
+def _fail(book_id: uuid.UUID, message: str) -> None:
+    with Session(get_engine()) as session:
+        book = session.get(Book, book_id)
+        if book is None:
+            return
+        book.processing_status = ProcessingStatus.failed
+        book.processing_error = message
+        book.updated_at = utcnow()
+        session.add(book)
+        session.commit()
+
+
+def _save(book_id: uuid.UUID, analysis: BookAnalysis, polish: ai_summary.AiPolish | None) -> None:
+    with Session(get_engine()) as session:
+        book = session.get(Book, book_id)
+        if book is None:  # deleted while processing
+            return
+
+        # Metadata from the file only fills in what the user hasn't set themselves.
+        if analysis.title and book.title == books.title_from_filename(book.original_filename):
+            book.title = analysis.title[:300]
+        if analysis.author and not book.author:
+            book.author = analysis.author[:300]
+
+        book.page_count = analysis.page_count
+        book.summary_extractive = _paragraphs(analysis.summary_sentences)
+        book.key_points = analysis.key_points
+        book.keywords = analysis.keywords
+        book.ai_summary = polish.summary if polish else None
+        book.ai_key_points = polish.key_points if polish else None
+
+        session.execute(delete(Chapter).where(col(Chapter.book_id) == book_id))
+        session.execute(delete(Passage).where(col(Passage.book_id) == book_id))
+        for i, ch in enumerate(analysis.chapters):
+            session.add(
+                Chapter(
+                    book_id=book_id,
+                    position=i,
+                    title=ch.title[:300],
+                    start_page=ch.start_page,
+                    end_page=ch.end_page,
+                    summary_extractive=" ".join(ch.summary_sentences),
+                    ai_summary=polish.chapter_summaries.get(i) if polish else None,
+                    keywords=ch.keywords,
+                )
+            )
+        session.add_all(
+            Passage(book_id=book_id, page=c.page_number, text=c.text, embedding=vec)
+            for c, vec in zip(analysis.chunks, analysis.chunk_embeddings, strict=True)
+        )
+
+        book.processing_status = ProcessingStatus.ready
+        book.processing_error = None
+        book.processed_at = book.updated_at = utcnow()
+        session.add(book)
+        session.commit()
+        books.refresh_search_vector(session, book_id)
+    log.info("book %s ready (%d chapters)", book_id, len(analysis.chapters))
