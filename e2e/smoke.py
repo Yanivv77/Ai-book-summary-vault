@@ -6,7 +6,10 @@
 
     uv run e2e/smoke.py path/to/book.pdf [--base-url http://localhost:5173] [--shots e2e/screenshots]
 
-Upload -> wait for summary -> set status, rating, tag -> search -> mobile layout check.
+Upload -> wait for summary -> set status, rating, tag -> filter -> mobile layout check.
+Works only on the book it uploads (found by id from the upload response) and deletes it at
+the end, so the books already in the library are never touched. The file must not already
+be in the library (duplicates are rejected).
 First run: `uvx playwright install chromium`.
 """
 
@@ -16,6 +19,7 @@ import argparse
 import re
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import Page, expect, sync_playwright
@@ -30,6 +34,16 @@ def main() -> int:
     args = parser.parse_args()
     args.shots.mkdir(parents=True, exist_ok=True)
 
+    created: list[str] = []  # ids of books this run uploaded; always deleted at the end
+    try:
+        return run(args, created)
+    finally:
+        for book_id in created:
+            urllib.request.urlopen(urllib.request.Request(f"{args.base_url}/api/books/{book_id}", method="DELETE"))
+            print(f"cleanup: deleted the test book {book_id}")
+
+
+def run(args: argparse.Namespace, created: list[str]) -> int:
     errors: list[str] = []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -41,13 +55,19 @@ def main() -> int:
         page.wait_for_load_state("networkidle")
         page.screenshot(path=args.shots / "01-library.png", full_page=True)
 
-        # Upload
-        page.locator('[data-testid="upload-input"]').first.set_input_files(str(args.book))
+        # Upload, and take the new book's id from the API response (never "the first card").
+        with page.expect_response(lambda r: r.url.endswith("/api/books") and r.request.method == "POST") as resp:
+            page.locator('[data-testid="upload-input"]').first.set_input_files(str(args.book))
+        if resp.value.status != 201:
+            print(f"FAIL: upload returned {resp.value.status}: {resp.value.text()[:200]}")
+            return 1
+        book_id = resp.value.json()["id"]
+        created.append(book_id)
+        book_url = f"{args.base_url}/books/{book_id}"
         expect(page.get_by_text(re.compile(r"^Added "))).to_be_visible(timeout=60_000)
 
-        # Open the newest book and wait for processing
-        page.locator('a[href^="/books/"]').first.click()
-        page.wait_for_url(re.compile(r"/books/"))
+        # Open that book and wait for processing
+        page.goto(book_url)
         deadline = time.time() + args.timeout
         summary = page.get_by_role("heading", name="Summary")
         while not summary.is_visible():
@@ -72,7 +92,7 @@ def main() -> int:
         expect(page.get_by_role("button", name="Remove tag smoke test")).to_be_visible()
         page.wait_for_load_state("networkidle")
 
-        # Library reflects it; search by a keyword from the book's own summary
+        # The library's Reading filter shows it
         page.get_by_role("link", name="Library").click()
         page.get_by_role("radiogroup", name="Filter by reading status").get_by_role(
             "radio", name=re.compile(r"^Reading")
@@ -82,7 +102,7 @@ def main() -> int:
 
         # Mobile: no horizontal overflow on library and book pages
         mobile = browser.new_page(viewport={"width": 390, "height": 844})
-        for url in (args.base_url, page.url):
+        for url in (args.base_url, book_url):
             mobile.goto(url)
             mobile.wait_for_load_state("networkidle")
             overflow = mobile.evaluate("document.documentElement.scrollWidth - window.innerWidth")

@@ -4,6 +4,11 @@ Upload a PDF or EPUB and get a summary of the whole book, a summary of each chap
 Then keep your reading list in one place: status (Want to read / Reading / Finished), a 1-5 rating, tags, and
 full-text search across titles, authors and summaries.
 
+- **Add books** with the button or by dropping PDF/EPUB files anywhere in the app (several at once).
+- **Duplicates** are recognised by content (SHA-256), whatever the file name: you get a link to the copy you
+  already have instead of a second entry.
+- **Export** a summary from the book page as Markdown, or print it / save it as PDF.
+
 The summarization core is [BookAnalyzer](https://github.com/Klaudiusz321/BookAnalyzer)'s hybrid extractive
 pipeline (TextRank + MMR over sentence embeddings), ported into `backend/app/pipeline/`, cleaned up and fixed.
 An optional Claude step rewrites the extracted sentences into a fluent abstract.
@@ -53,6 +58,8 @@ offline.
 | Lint + format Python | `backend/` | `uv run ruff check --fix . && uv run ruff format .` |
 | New migration | `backend/` | `uv run alembic revision --autogenerate -m "..."` then `uv run alembic upgrade head` |
 | End-to-end smoke test | repo root | `uv run e2e/smoke.py path/to/book.pdf` (servers running; once: `uvx playwright install chromium`) |
+| Duplicate / drag-drop / export checks | repo root | `uv run e2e/features.py --existing <book in library> --new <new book>` (removes the new book again) |
+| Summary quality, before vs after | `backend/` | `uv run python scripts/eval_summaries.py book.pdf [book2.epub] [--show]` |
 
 ### Contract-first types
 
@@ -94,13 +101,21 @@ e2e/smoke.py       Playwright flow test
    bookmark outline / table of contents.
 2. **Clean** pages and keep only complete, prose-like sentences (no fragments, captions, code, URLs).
 3. **Embed** all candidate sentences once (fastembed, length-sorted batches).
-4. **Page reducer** picks up to 3 diverse, central, information-dense sentences per page.
-5. **Chapters** come from the outline when it exists, else "Chapter N" headings, else headings + topic-shift
-   boundaries; front/back matter (contents, copyright, index…) is dropped.
+4. **Page reducer** picks up to 3 diverse, central, information-dense sentences per page. Only sentences that
+   make sense on their own qualify: no "He…", "This…", "But…", "Or maybe…", reported speech or unresolved
+   he/she; first-person anecdotes are penalised.
+5. **Chapters** come from the outline when it exists (Part containers expanded into their chapters), else
+   "Chapter N" headings, else headings + topic-shift boundaries; front/back matter is dropped.
 6. **Hybrid selection** per chapter and for the book: TextRank salience + centroid relevance, then MMR to remove
-   redundancy, with a per-chapter cap so the book summary covers the whole book. Sentences keep reading order.
+   redundancy. The book summary is spread over the chapters as evenly as its length allows. Reading order kept.
 7. **Keywords** for the book and each chapter; **key ideas** are the most central, mutually distinct sentences.
-8. Passages (~1k chars) are embedded into **pgvector** (HNSW index), ready for retrieval / chat.
+8. Optional **AI rewrite** (with `ANTHROPIC_API_KEY`) of the selected sentences only.
+9. The book is marked ready; then passages (~1k chars) are embedded into **pgvector** (HNSW index) for
+   retrieval / future chat.
+
+Measured with `scripts/eval_summaries.py` on three books, the self-contained filter took sentences that point
+back to something unseen from 44–62% of the book summary to 0%, and from 19–58% to 0% in chapter summaries,
+while every chapter of *The Socrates Express* is now represented.
 
 ### What changed vs. upstream BookAnalyzer
 
