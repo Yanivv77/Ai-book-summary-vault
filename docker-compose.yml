@@ -1,0 +1,23 @@
+# Local infrastructure only. The API and the web app run on the host
+# (`uv run fastapi dev` / `npm run dev`) for fast reloads.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: book-summary-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-books}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-books}
+      POSTGRES_DB: ${POSTGRES_DB:-books}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
