@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .cleaner import first_person_ratio, is_self_contained
 from .summarizer import MMRConfig, mmr_select
 
 _RE_TOKEN = re.compile(r"[a-zA-Z0-9']{3,}")
@@ -37,8 +38,10 @@ class PageReducerConfig:
     w_numeric: float = 0.03
     w_position: float = 0.02
     w_length: float = 0.02
+    w_first_person: float = 0.25  # penalty: memoir/anecdote lines ("I relabel my predicament...")
     length_mu: float = 140.0
     length_sigma: float = 90.0
+    require_self_contained: bool = True  # drop sentences that point back ("He...", "This...", "But...")
 
 
 def _minmax(x: np.ndarray) -> np.ndarray:
@@ -81,18 +84,22 @@ def reduce_page(
     cfg: PageReducerConfig = PageReducerConfig(),
 ) -> list[int]:
     """Return indices (in page order) of the page's best candidate sentences."""
-    n = len(sents)
-    if n == 0:
+    if not sents:
         return []
-    keep = [i for i, s in enumerate(sents) if not any(p in s.lower() for p in _NOISE)]
+    # The page's topic comes from all its sentences; only some of them may be picked.
+    centroid = vecs.mean(axis=0)
+    centroid /= max(float(np.linalg.norm(centroid)), 1e-9)
+
+    keep = [
+        i
+        for i, s in enumerate(sents)
+        if not any(p in s.lower() for p in _NOISE) and (not cfg.require_self_contained or is_self_contained(s))
+    ]
     if not keep:
         return []
     sents = [sents[i] for i in keep]
     vecs = vecs[keep]
     n = len(sents)
-
-    centroid = vecs.mean(axis=0)
-    centroid /= max(float(np.linalg.norm(centroid)), 1e-9)
     semantic = vecs @ centroid
 
     lengths = np.array([len(s) for s in sents], dtype=np.float32)
@@ -103,6 +110,7 @@ def reduce_page(
         + cfg.w_numeric * np.array([min(1.0, 0.5 * len(_RE_NUM_UNIT.findall(s))) for s in sents])
         + cfg.w_position * (np.linspace(1.0, 0.2, num=n) if n > 1 else np.ones(1))
         + cfg.w_length * np.exp(-((lengths - cfg.length_mu) ** 2) / (2 * cfg.length_sigma**2))
+        - cfg.w_first_person * np.array([min(1.0, 8 * first_person_ratio(s)) for s in sents])
     ).astype(np.float32)
 
     shortlist = np.argsort(score)[::-1][: min(cfg.shortlist_k, n)]

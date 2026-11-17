@@ -25,7 +25,7 @@ from .cleaner import compact_code_text, compact_pdf_text, quality_sentences
 from .embeddings import Embedder
 from .extract import ExtractionError, extract_document
 from .keywords import extract_keywords
-from .page_reducer import reduce_page
+from .page_reducer import PageReducerConfig, reduce_page
 from .structure import detect_sections
 from .summarizer import MMRConfig, hybrid_select, mmr_select
 from .types import BookAnalysis, ChapterAnalysis, Chunk, ContentType, Section
@@ -94,8 +94,9 @@ def _chapter_target(n_candidates: int, n_pages: int) -> int:
 
 
 class BookAnalyzer:
-    def __init__(self, embedder: Embedder) -> None:
+    def __init__(self, embedder: Embedder, reducer: PageReducerConfig | None = None) -> None:
         self.embedder = embedder
+        self.reducer = reducer or PageReducerConfig()
 
     def analyze(self, path: str | Path, progress: ProgressFn | None = None) -> BookAnalysis:
         started = time.perf_counter()
@@ -157,7 +158,7 @@ class BookAnalyzer:
         cand_vecs: dict[int, np.ndarray] = {}
         for i, (chunk, sents) in enumerate(zip(chunks, page_sents, strict=True)):
             vecs = flat_vecs[offsets[i] : offsets[i + 1]]
-            picked = reduce_page(sents, vecs, keywords[:20])
+            picked = reduce_page(sents, vecs, keywords[:20], self.reducer)
             chunk.candidates = [sents[j] for j in picked]
             if picked:
                 cand_vecs[chunk.page_number] = vecs[picked]
@@ -169,7 +170,11 @@ class BookAnalyzer:
         body = [s for s in sections if not _is_front_matter(s)] or sections
         pool, pool_vecs, groups = self._pool(body, cand_vecs)
         target = _paragraph_target(len(doc.pages))
-        result = hybrid_select(pool_vecs, target, group_ids=groups, per_group_cap_ratio=0.25)
+        # Spread the summary over the chapters as evenly as its length allows
+        # (16 sentences over 16 chapters = one each), so no part of the book is skipped.
+        n_groups = max(1, len(set(groups)))
+        per_chapter = max(1, math.ceil(target / n_groups))
+        result = hybrid_select(pool_vecs, target, group_ids=groups, per_group_cap_ratio=per_chapter / target)
         summary = [pool[i] for i in result.indices]
         key_points = self._key_points(pool, pool_vecs, result.salience)
 

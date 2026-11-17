@@ -102,6 +102,38 @@ def test_outline_expands_parts_but_not_chapter_sections():
     assert [e.title for e in _pdf_outline(chapters)] == [f"Chapter {i}" for i in range(1, 9)]
 
 
+def test_self_contained_rejects_sentences_that_point_back():
+    from app.pipeline.cleaner import is_self_contained
+
+    dangling = [
+        "He had also the art of being humorous in an agreeable way.",
+        "This observation seems awfully peculiar for a man who spent a lifetime reading.",
+        "But it is thy duty so to look on and so to do everything.",
+        "Or maybe it's Kant's Categorical Imperative that intrigues her.",
+        "Throughout his life, he imagined people were staring at him.",
+        "Too often, he said, people jump to the book rather than stay with their thoughts.",
+        "Once we do that, life feels quite different to us.",
+        "A natural way to do that is with lists of strings.",
+        "Yes, people moving quickly are less likely to notice a person in distress.",
+        "In this sort of personal, lived philosophy, the goal is not abstract knowledge.",
+        '"Philosophy is a way of life," she said, smiling at the crowd.',
+    ]
+    standalone = [
+        "Death, especially an unnaturally early one, has a way of focusing the mind.",
+        "Python has a math module that provides most of the familiar mathematical functions.",
+        "Gandhi believed his strength came from a disciplined daily routine.",
+        "There are people who handle life's minor setbacks with aplomb.",
+        "If you can write a recursive definition of something, you can write a Python program to evaluate it.",
+    ]
+    assert [s for s in dangling if is_self_contained(s)] == []
+    assert [s for s in standalone if not is_self_contained(s)] == []
+
+
+def test_quality_filter_rejects_broken_urls_and_credits():
+    assert not is_quality_sentence("Credit: This exercise is inspired by an example at http: // puzzlers. org.")
+    assert not is_quality_sentence("You can download the code for this chapter from www. greenteapress. com today.")
+
+
 def test_keywords_are_deduplicated():
     from tests.conftest import TOPICS
 

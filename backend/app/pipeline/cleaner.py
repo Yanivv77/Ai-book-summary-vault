@@ -153,7 +153,93 @@ def is_quality_sentence(
     # Drop inline code, citations / reference-list entries and URLs.
     if _RE_CODE_IN_SENTENCE.search(s):
         return False
-    return not re.search(r"https?://|www\.|\bdoi\b|\bISBN\b|\(\d{4}\)\.\s*$", s, re.I)
+    # URLs (also as PDFs break them: "http: // site. org"), credits, citations.
+    return not re.search(
+        r"https?\s*:\s*/\s*/|www\s*\.|\.\s?(com|org|net|io)\b|\bdoi\b|\bISBN\b|^(credit|source|photo|figure|fig)\b|\(\d{4}\)\.\s*$",
+        s,
+        re.I,
+    )
+
+
+# --------------------------------------------------------------- context check
+# A summary sentence must make sense on its own. Sentences that open by pointing back at
+# something the reader hasn't seen ("He…", "This observation…", "But…", "Or maybe…") read
+# as non sequiturs once lifted out of the book, so they are not summary candidates.
+_DANGLING_FIRST = frozenset(
+    [
+        # pronouns and demonstratives that need an antecedent
+        "he", "she", "him", "her", "his", "hers", "it", "its", "they", "them", "their", "theirs",
+        "this", "that", "these", "those", "such", "both", "either", "neither", "which", "whose",
+        # connectives that continue an earlier thought
+        "but", "and", "or", "so", "yet", "nor", "also", "then", "thus", "hence", "however", "therefore",
+        "still", "instead", "besides", "moreover", "furthermore", "meanwhile", "otherwise", "indeed",
+        "likewise", "similarly", "nevertheless", "nonetheless", "accordingly", "consequently", "anyway",
+        "again", "later", "afterward", "afterwards", "maybe", "perhaps",
+        # replies
+        "yes", "no", "okay",
+    ]
+)  # fmt: skip
+_DANGLING_OPENERS = (
+    "for this", "in this", "at this", "by this", "with this", "from this", "of this", "to this",
+    "in that", "at that", "after that", "before that", "because of this", "as a result",
+    "on the other hand", "in other words", "for example", "for instance", "even so", "that is",
+    "in turn", "in fact", "as such", "the latter", "the former", "the same", "the other",
+    "the next", "the first", "the second", "the third", "the last", "the following", "not only that",
+)  # fmt: skip
+_RE_DIALOGUE = re.compile(
+    r"[\"”']\s*,?\s*(he|she|they|i|we|you)\s+(said|says|asked|asks|replied|replies|told|tells)\b", re.I
+)
+_RE_FIRST_WORDS = re.compile(r"[A-Za-z']+")
+_RE_FIRST_PERSON = re.compile(r"\b(I|me|my|mine|myself)\b")
+# "he/she/his/her" with no name before it in the sentence: the referent is in an earlier sentence.
+_RE_THIRD_PERSON = re.compile(r"\b(he|she|him|her|his|hers|himself|herself)\b", re.I)
+_RE_NAME = re.compile(r"\b[A-Z][a-z]{2,}")
+_RE_INLINE_ATTRIBUTION = re.compile(r",\s*(he|she|they)\s+(said|says|wrote|writes|argued|argues|noted|notes),", re.I)
+_RE_BACK_REFERENCE = re.compile(
+    r"\b(do|did|does|doing|like|about|from|with|of)\s+(that|this|it|them|so)\b[.,;:]?$"
+    r"|\b(do|did|does|doing) (that|this|so)\b",
+    re.I,
+)
+
+
+def _unresolved_third_person(s: str) -> bool:
+    match = _RE_THIRD_PERSON.search(s)
+    if not match:
+        return False
+    # A name before the pronoun resolves it. Mid-sentence capitals are names; the first word is
+    # capitalised anyway, so it only counts when rare as an ordinary word ("Gandhi", not "Death").
+    names = (m for m in _RE_NAME.finditer(s[: match.start()]) if m.start() > 0 or _is_rare_word(m.group(0)))
+    return next(names, None) is None
+
+
+def _is_rare_word(word: str) -> bool:
+    from wordfreq import zipf_frequency
+
+    return zipf_frequency(word.lower(), "en") < 4.0
+
+
+def is_self_contained(sentence: str) -> bool:
+    """True when a sentence can be read without the sentences before it."""
+    s = sentence.strip().lstrip("\"'“‘(").strip()
+    words = [w.lower() for w in _RE_FIRST_WORDS.findall(s[:80])]
+    if not words:
+        return False
+    if words[0] in _DANGLING_FIRST:
+        return False
+    opening = " ".join(words[:5])
+    if any(opening == o or opening.startswith(o + " ") for o in _DANGLING_OPENERS):
+        return False
+    if _RE_DIALOGUE.search(s) or _RE_INLINE_ATTRIBUTION.search(s):
+        return False
+    if _RE_BACK_REFERENCE.search(s):
+        return False
+    return not _unresolved_third_person(s)
+
+
+def first_person_ratio(sentence: str) -> float:
+    """Share of words that are I/me/my: anecdote and memoir lines make weak summary sentences."""
+    words = _RE_FIRST_WORDS.findall(sentence)
+    return len(_RE_FIRST_PERSON.findall(sentence)) / max(1, len(words))
 
 
 def quality_sentences(text: str) -> list[str]:
