@@ -221,6 +221,7 @@ def mark_queued(session: Session, book_id: uuid.UUID) -> Book:
     book = get_book(session, book_id)
     book.processing_status = ProcessingStatus.queued
     book.processing_error = None
+    book.processing_started_at = None
     book.updated_at = utcnow()
     session.add(book)
     session.commit()

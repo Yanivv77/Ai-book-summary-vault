@@ -90,6 +90,7 @@ class Book(SQLModel, table=True):
 
     created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
     updated_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
+    processing_started_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True)))
     processed_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True)))
 
     tags: list[Tag] = Relationship(back_populates="books", link_model=BookTag)

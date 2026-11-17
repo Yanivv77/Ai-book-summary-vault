@@ -27,7 +27,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { BookCover, RatingStars, TagEditor, useDeleteBook, useReprocessBook, useUpdateBook } from '@/features/books'
 import { errorMessage } from '@/lib/api'
-import { formatBytes, formatDate, isProcessing, READING_STATUSES } from '@/lib/format'
+import { formatBytes, formatClock, formatDate, formatDuration, isProcessing, READING_STATUSES } from '@/lib/format'
+import { useElapsed } from '@/lib/use-elapsed'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/books/$bookId')({
@@ -97,6 +98,11 @@ function BookView({ book }: { book: BookDetail }) {
               book.page_count ? `${book.page_count} pages` : null,
               formatBytes(book.file_size),
               `Added ${formatDate(book.created_at)}`,
+              book.processing_status === 'ready' && book.processing_started_at && book.processed_at
+                ? `Summarized in ${formatDuration(
+                    new Date(book.processed_at).getTime() - new Date(book.processing_started_at).getTime(),
+                  )}`
+                : null,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -126,7 +132,7 @@ function BookView({ book }: { book: BookDetail }) {
 
       <div className="mt-10">
         {isProcessing(book.processing_status) ? (
-          <ProcessingPanel queued={book.processing_status === 'queued'} />
+          <ProcessingPanel queued={book.processing_status === 'queued'} startedAt={book.processing_started_at} />
         ) : book.processing_status === 'failed' ? (
           <FailedPanel book={book} />
         ) : (
@@ -284,11 +290,21 @@ function Prose({ text }: { text: string }) {
   )
 }
 
-function ProcessingPanel({ queued }: { queued: boolean }) {
+function ProcessingPanel({ queued, startedAt }: { queued: boolean; startedAt: string | null }) {
+  const elapsed = useElapsed(queued ? null : startedAt)
   return (
     <div className="flex flex-col items-center rounded-lg border bg-white px-6 py-14 text-center shadow-soft">
       <Loader2 className="size-6 animate-spin text-primary" />
       <h2 className="mt-4 text-lg font-semibold">{queued ? 'Waiting in line…' : 'Reading the book…'}</h2>
+      {elapsed !== null && (
+        <p
+          className="mt-2 rounded-full bg-muted px-3 py-1 font-mono text-sm text-ink-secondary tabular-nums"
+          aria-label="Time elapsed"
+          role="timer"
+        >
+          {formatClock(elapsed)}
+        </p>
+      )}
       <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
         Detecting chapters, ranking sentences with TextRank and picking a diverse set with MMR. Larger books take a
         few minutes. You can keep browsing; this page updates by itself.

@@ -630,6 +630,19 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "processing_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing Started At",
+            "description": "When the worker started analysing the book."
+          },
           "processed_at": {
             "anyOf": [
               {
@@ -665,6 +678,7 @@
           "keywords",
           "chapters",
           "updated_at",
+          "processing_started_at",
           "processed_at"
         ],
         "title": "BookDetail"

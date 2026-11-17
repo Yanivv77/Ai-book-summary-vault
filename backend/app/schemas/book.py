@@ -84,6 +84,7 @@ class BookDetail(BookBase):
     keywords: list[str]
     chapters: list[ChapterRead]
     updated_at: datetime
+    processing_started_at: datetime | None = Field(description="When the worker started analysing the book.")
     processed_at: datetime | None
 
 

@@ -92,6 +92,12 @@ export type BookDetail = {
      */
     updated_at: string;
     /**
+     * Processing Started At
+     *
+     * When the worker started analysing the book.
+     */
+    processing_started_at: string | null;
+    /**
      * Processed At
      */
     processed_at: string | null;
