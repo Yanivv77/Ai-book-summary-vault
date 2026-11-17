@@ -190,6 +190,7 @@ def test_export_markdown(client, uploaded):
     for part in expected:
         assert part in md
     assert "extracted with TextRank + MMR" in md
+    assert "Keywords" not in md
     assert client.get(url, params={"variant": "extracted"}).status_code == 200
     assert client.get(url, params={"variant": "nonsense"}).status_code == 422
 

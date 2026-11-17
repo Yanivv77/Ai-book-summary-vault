@@ -1,6 +1,6 @@
 # Marginalia: personal book summary manager
 
-Upload a PDF or EPUB and get a summary of the whole book, a summary of each chapter, the key ideas and keywords.
+Upload a PDF or EPUB and get a summary of the whole book, a summary of each chapter and the key ideas, in plain English.
 Then keep your reading list in one place: status (Want to read / Reading / Finished), a 1-5 rating, tags, and
 full-text search across titles, authors and summaries.
 
@@ -108,8 +108,10 @@ e2e/smoke.py       Playwright flow test
    "Chapter N" headings, else headings + topic-shift boundaries; front/back matter is dropped.
 6. **Hybrid selection** per chapter and for the book: TextRank salience + centroid relevance, then MMR to remove
    redundancy. The book summary is spread over the chapters as evenly as its length allows. Reading order kept.
-7. **Keywords** for the book and each chapter; **key ideas** are the most central, mutually distinct sentences.
-8. Optional **AI rewrite** (with `ANTHROPIC_API_KEY`) of the selected sentences only.
+7. **Keywords** (used for ranking and search, not shown); **key ideas** are the most central, distinct sentences.
+8. Optional **AI rewrite** (with `ANTHROPIC_API_KEY`) of the selected sentences only (up to 12 per chapter):
+   the book in one sentence, a short plain-English overview, 5-7 titled key ideas and a 1-2 sentence
+   takeaway per chapter.
 9. The book is marked ready; then passages (~1k chars) are embedded into **pgvector** (HNSW index) for
    retrieval / future chat.
 

@@ -660,18 +660,31 @@
             ],
             "title": "Ai Summary"
           },
+          "ai_one_liner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai One Liner",
+            "description": "The whole book in one sentence (AI rewrite only)."
+          },
           "key_points": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Key Points"
+            "title": "Key Points",
+            "description": "Most central extracted sentences."
           },
-          "ai_key_points": {
+          "ai_key_ideas": {
             "anyOf": [
               {
                 "items": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/KeyIdea"
                 },
                 "type": "array"
               },
@@ -679,7 +692,8 @@
                 "type": "null"
               }
             ],
-            "title": "Ai Key Points"
+            "title": "Ai Key Ideas",
+            "description": "Titled key ideas (AI rewrite only)."
           },
           "keywords": {
             "items": {
@@ -743,8 +757,9 @@
           "processing_error",
           "summary_extractive",
           "ai_summary",
+          "ai_one_liner",
           "key_points",
-          "ai_key_points",
+          "ai_key_ideas",
           "keywords",
           "chapters",
           "updated_at",
@@ -1092,6 +1107,26 @@
           "ai_enabled"
         ],
         "title": "HealthStatus"
+      },
+      "KeyIdea": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The idea in a few words"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "One or two sentences explaining it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "text"
+        ],
+        "title": "KeyIdea"
       },
       "LibraryStats": {
         "properties": {

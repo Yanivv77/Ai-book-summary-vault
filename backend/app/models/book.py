@@ -82,8 +82,10 @@ class Book(SQLModel, table=True):
     # Extractive (TextRank + MMR) output is always stored; `ai_*` holds the optional LLM polish.
     summary_extractive: str | None = Field(default=None, sa_column=Column(Text))
     ai_summary: str | None = Field(default=None, sa_column=Column(Text))
+    ai_one_liner: str | None = Field(default=None, sa_column=Column(Text))
     key_points: list[str] = Field(default_factory=list, sa_column=Column(JSONB, nullable=False, server_default="[]"))
-    ai_key_points: list[str] | None = Field(default=None, sa_column=Column(JSONB))
+    # [{"title": "...", "text": "..."}]
+    ai_key_ideas: list[dict[str, str]] | None = Field(default=None, sa_column=Column(JSONB))
     keywords: list[str] = Field(default_factory=list, sa_column=Column(JSONB, nullable=False, server_default="[]"))
 
     search_vector: str | None = Field(default=None, sa_column=Column(TSVECTOR))

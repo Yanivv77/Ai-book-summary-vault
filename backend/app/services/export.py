@@ -34,7 +34,6 @@ def _use_rewritten(book: Book, variant: SummaryVariant) -> bool:
 def to_markdown(book: Book, variant: SummaryVariant = SummaryVariant.auto, now: datetime | None = None) -> str:
     rewritten = _use_rewritten(book, variant)
     summary = (book.ai_summary if rewritten else book.summary_extractive) or ""
-    key_points = (book.ai_key_points if rewritten and book.ai_key_points else book.key_points) or []
 
     meta = [book.author, f"{book.page_count} pages" if book.page_count else None]
     tags = ", ".join(sorted(t.name for t in book.tags))
@@ -50,15 +49,19 @@ def to_markdown(book: Book, variant: SummaryVariant = SummaryVariant.auto, now: 
             details.append(f"Tags: {tags}")
         lines += [" · ".join(details), ""]
 
+    if rewritten and book.ai_one_liner:
+        lines += [f"> **In one sentence:** {book.ai_one_liner.strip()}", ""]
+
     lines += ["## Summary", "", summary.strip(), ""]
 
-    if key_points:
+    if rewritten and book.ai_key_ideas:
         lines += ["## Key ideas", ""]
-        lines += [f"{i}. {point}" for i, point in enumerate(key_points, start=1)]
+        lines += [f"{i}. **{idea['title']}.** {idea['text']}" for i, idea in enumerate(book.ai_key_ideas, start=1)]
         lines.append("")
-
-    if book.keywords:
-        lines += ["## Keywords", "", ", ".join(book.keywords), ""]
+    elif book.key_points:
+        lines += ["## Key ideas", ""]
+        lines += [f"{i}. {point}" for i, point in enumerate(book.key_points, start=1)]
+        lines.append("")
 
     if book.chapters:
         lines += ["## Chapters", ""]

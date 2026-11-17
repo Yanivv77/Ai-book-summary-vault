@@ -35,6 +35,7 @@ log = logging.getLogger(__name__)
 ProgressFn = Callable[[str], None]
 
 _RE_CODE_HINT = re.compile(r"[{};]|==|!=|=>|->|::|\bdef\b|\bimport\b|\breturn\b|\bclass\b|^\s*(#|//|>>>)")
+CONTEXT_SENTENCES = 12  # per chapter, for the AI rewrite
 PASSAGE_CHARS = 1000
 MIN_PASSAGE_CHARS = 200
 
@@ -225,6 +226,8 @@ class BookAnalyzer:
         n_pages = section.end_page - section.start_page + 1
         k = _chapter_target(len(sents), n_pages)
         result = hybrid_select(vecs, k, group_ids=pages, per_group_cap_ratio=0.4)
+        # A wider, still non-redundant selection as material for the AI rewrite.
+        context = hybrid_select(vecs, min(CONTEXT_SENTENCES, len(sents)), group_ids=pages, per_group_cap_ratio=0.3)
         text = "\n".join(c.text for c in section.chunks if c.content_type != "code")
         return ChapterAnalysis(
             title=section.title,
@@ -233,6 +236,7 @@ class BookAnalyzer:
             summary_sentences=[sents[i] for i in result.indices],
             # Short texts make one-off 3-word phrases look significant; cap at 2 words.
             keywords=extract_keywords(text, top_k=6, max_ngram=2),
+            context_sentences=[sents[i] for i in context.indices],
         )
 
     def _pool(

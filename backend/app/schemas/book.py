@@ -73,14 +73,20 @@ class BookListItem(BookBase):
     )
 
 
+class KeyIdea(BaseModel):
+    title: str = Field(description="The idea in a few words")
+    text: str = Field(description="One or two sentences explaining it")
+
+
 class BookDetail(BookBase):
     original_filename: str
     file_size: int
     processing_error: str | None
     summary_extractive: str | None
     ai_summary: str | None
-    key_points: list[str]
-    ai_key_points: list[str] | None
+    ai_one_liner: str | None = Field(description="The whole book in one sentence (AI rewrite only).")
+    key_points: list[str] = Field(description="Most central extracted sentences.")
+    ai_key_ideas: list[KeyIdea] | None = Field(description="Titled key ideas (AI rewrite only).")
     keywords: list[str]
     chapters: list[ChapterRead]
     updated_at: datetime

@@ -99,7 +99,7 @@ motion:
 - **Inter** (400/500/600) for everything else in the interface.
 - **Newsreader** (500/600) only for book titles (cards, covers, book header, chapter titles) and the
   summary prose. Never for UI labels or buttons.
-- **Labels** (section labels such as "Keywords", "Contents", stat names) are 13px/500, sentence case,
+- **Labels** (section labels such as "In one sentence", "Contents", stat names) are 13px/500, sentence case,
   in `--muted`. Never tracked capitals or small caps.
 - One size per kind of element across the app (every card title the same, every meta line the same).
   Nothing below 13px. Numbers use tabular figures.
@@ -112,7 +112,7 @@ motion:
   card, 48px between page sections (32 on phones).
 - Library grid: 2 / 3 / 4 / 5 columns at 0 / 640 / 768 / 1024px, 24px column gap, 40px row gap.
 - Book page: header (cover + details), then a two-column body from 1024px (reading column + a 260px
-  sticky aside for keywords and contents); one column below.
+  sticky aside for the contents); one column below.
 
 ## 5. Components
 
@@ -150,7 +150,7 @@ hover (the frame never grows).
 
 ### Chips and tags
 Height 24px, radius 8px, `--surface-sunk`, 13px/500 ink-2. Removable tags carry a 16px close glyph.
-Keyword chips on the book page link to a library search.
+Keywords are used internally (ranking, search) and are not shown in the UI.
 
 ### Reading status pill
 24px, radius 9999, `--surface-sunk`, a 6px status dot + the word.
@@ -176,7 +176,8 @@ close or Cancel control.
 Header: cover (192px), Newsreader title 40px, author, meta line (format · pages · size · added ·
 summarized in), status segments, rating, tags, and the actions menu. Body: summary card (serif prose,
 "Rewritten / Extracted" segments when AI text exists), key ideas as numbered cards in two columns,
-chapter cards; aside: keywords, contents. Processing: a centred card with a spinner, a live timer
+chapter cards; aside: contents. With the AI rewrite the summary card opens with "In one sentence"
+(serif 24-28px), key ideas carry a bold 3-6 word title, chapters a 1-2 sentence takeaway. Processing: a centred card with a spinner, a live timer
 and one sentence on what is happening.
 
 ## 7. Motion

@@ -153,7 +153,8 @@ def _save(book_id: uuid.UUID, analysis: BookAnalysis, polish: ai_summary.AiPolis
         book.key_points = analysis.key_points
         book.keywords = analysis.keywords
         book.ai_summary = polish.summary if polish else None
-        book.ai_key_points = polish.key_points if polish else None
+        book.ai_one_liner = polish.one_liner if polish else None
+        book.ai_key_ideas = [{"title": k.title, "text": k.text} for k in polish.key_ideas] if polish else None
 
         session.execute(delete(Chapter).where(col(Chapter.book_id) == book_id))
         session.execute(delete(Passage).where(col(Passage.book_id) == book_id))

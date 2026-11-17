@@ -197,7 +197,11 @@ function Summary({
   const hasAi = Boolean(book.ai_summary)
   const useAi = mode === 'ai' && hasAi
   const summary = useAi ? book.ai_summary : book.summary_extractive
-  const keyPoints = useAi && book.ai_key_points?.length ? book.ai_key_points : book.key_points
+  // Rewritten: titled ideas. Extracted: the most central sentences, untitled.
+  const keyIdeas =
+    useAi && book.ai_key_ideas?.length
+      ? book.ai_key_ideas
+      : book.key_points.map((text) => ({ title: null as string | null, text }))
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
@@ -227,26 +231,38 @@ function Summary({
               />
             )}
           </div>
+          {useAi && book.ai_one_liner && (
+            <div className="mb-8 border-b pb-8">
+              <p className="mb-2 text-[13px] font-medium text-muted-foreground">In one sentence</p>
+              <p className="max-w-[40ch] font-serif text-[24px] leading-[1.35] font-semibold text-ink sm:text-[28px]">
+                {book.ai_one_liner}
+              </p>
+            </div>
+          )}
           <Prose text={summary ?? ''} />
           {!useAi && (
             <p className="mt-8 border-t pt-4 text-[13px] text-muted-foreground">
-              Sentences selected from the book by TextRank + MMR: central, non-redundant, in reading order.
+              Sentences taken directly from the book, in reading order.
+              {hasAi ? ' Switch to Rewritten for a plain-English version.' : ''}
             </p>
           )}
         </section>
 
-        {keyPoints.length > 0 && (
+        {keyIdeas.length > 0 && (
           <section aria-labelledby="keypoints-heading">
             <h2 id="keypoints-heading" className="mb-6 text-[28px] leading-tight font-semibold">
               Key ideas
             </h2>
             <ol className="grid gap-4 sm:grid-cols-2">
-              {keyPoints.map((point, i) => (
-                <li key={i} className="flex flex-col gap-3 rounded-[12px] border bg-surface p-6">
+              {keyIdeas.map((idea, i) => (
+                <li key={i} className="flex flex-col gap-2 rounded-[12px] border bg-surface p-6">
                   <span className="font-display text-[13px] font-semibold text-action tabular-nums">
                     {String(i + 1).padStart(2, '0')}
                   </span>
-                  <p className="text-base leading-relaxed text-ink-secondary">{point}</p>
+                  {idea.title && (
+                    <h3 className="text-[19px] leading-snug font-semibold text-ink">{idea.title}</h3>
+                  )}
+                  <p className="text-base leading-relaxed text-ink-secondary">{idea.text}</p>
                 </li>
               ))}
             </ol>
@@ -278,19 +294,7 @@ function Summary({
                         {ch.start_page === ch.end_page ? `p. ${ch.start_page}` : `pp. ${ch.start_page}–${ch.end_page}`}
                       </span>
                     </div>
-                    <p className="mt-3 text-base leading-[1.7] text-ink-secondary">{text}</p>
-                    {ch.keywords.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-1.5">
-                        {ch.keywords.map((k) => (
-                          <span
-                            key={k}
-                            className="inline-flex h-6 items-center rounded-[8px] bg-sunk px-2 text-[13px] text-ink-secondary"
-                          >
-                            {k}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <p className="mt-3 text-[17px] leading-[1.7] text-ink-secondary">{text}</p>
                   </article>
                 )
               })}
@@ -300,23 +304,6 @@ function Summary({
       </div>
 
       <aside className="flex flex-col gap-10 lg:sticky lg:top-24 lg:self-start">
-        {book.keywords.length > 0 && (
-          <div>
-            <h2 className="mb-3 font-sans text-[13px] font-medium tracking-normal text-muted-foreground">Keywords</h2>
-            <div className="flex flex-wrap gap-1.5">
-              {book.keywords.map((k) => (
-                <Link
-                  key={k}
-                  to="/"
-                  search={{ q: k }}
-                  className="inline-flex h-7 items-center rounded-[8px] border bg-surface px-2.5 text-[13px] text-ink-secondary transition-colors duration-150 hover:border-action/40 hover:text-action"
-                >
-                  {k}
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
         {book.chapters.length > 1 && (
           <nav aria-label="Chapters" className="hidden lg:block print:hidden">
             <h2 className="mb-3 font-sans text-[13px] font-medium tracking-normal text-muted-foreground">Contents</h2>

@@ -63,6 +63,9 @@ class ChapterAnalysis:
     end_page: int
     summary_sentences: list[str]
     keywords: list[str]
+    # A wider set of the chapter's best sentences (reading order), given to the AI rewrite
+    # so it has enough material; not stored.
+    context_sentences: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)

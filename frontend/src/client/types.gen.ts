@@ -72,13 +72,23 @@ export type BookDetail = {
      */
     ai_summary: string | null;
     /**
+     * Ai One Liner
+     *
+     * The whole book in one sentence (AI rewrite only).
+     */
+    ai_one_liner: string | null;
+    /**
      * Key Points
+     *
+     * Most central extracted sentences.
      */
     key_points: Array<string>;
     /**
-     * Ai Key Points
+     * Ai Key Ideas
+     *
+     * Titled key ideas (AI rewrite only).
      */
-    ai_key_points: Array<string> | null;
+    ai_key_ideas: Array<KeyIdea> | null;
     /**
      * Keywords
      */
@@ -287,6 +297,24 @@ export type HealthStatus = {
      * Ai Enabled
      */
     ai_enabled: boolean;
+};
+
+/**
+ * KeyIdea
+ */
+export type KeyIdea = {
+    /**
+     * Title
+     *
+     * The idea in a few words
+     */
+    title: string;
+    /**
+     * Text
+     *
+     * One or two sentences explaining it
+     */
+    text: string;
 };
 
 /**

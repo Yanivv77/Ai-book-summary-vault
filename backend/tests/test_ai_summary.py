@@ -17,7 +17,11 @@ ANALYSIS = BookAnalysis(
     summary_sentences=["Soil matters.", "Water deeply."],
     key_points=["Soil matters."],
     keywords=["soil"],
-    chapters=[ChapterAnalysis("Ch 1", 1, 10, ["Soil matters."], ["soil"])],
+    chapters=[
+        ChapterAnalysis(
+            "Ch 1", 1, 10, ["Soil matters."], ["soil"], context_sentences=["Soil matters.", "Compost feeds microbes."]
+        )
+    ],
     chunks=[],
 )
 
@@ -55,11 +59,15 @@ def test_polish_disabled_without_key(monkeypatch):
 
 def test_polish_maps_parsed_output(monkeypatch, with_key):
     parsed = ai_summary.BookAbstract(
+        one_liner=" Good soil grows good food. ",
         summary="An overview.",
-        key_points=["Point one.", " "],
+        key_ideas=[
+            ai_summary.KeyIdeaOut(title="Feed the soil.", text="Compost keeps microbes alive."),
+            ai_summary.KeyIdeaOut(title=" ", text="dropped: no title"),
+        ],
         chapters=[
-            ai_summary.ChapterAbstract(index=0, summary="Chapter text."),
-            ai_summary.ChapterAbstract(index=7, summary="x"),
+            ai_summary.ChapterOut(index=0, summary="Chapter text."),
+            ai_summary.ChapterOut(index=7, summary="x"),
         ],
     )
     messages = FakeMessages(SimpleNamespace(stop_reason="end_turn", parsed_output=parsed))
@@ -67,11 +75,15 @@ def test_polish_maps_parsed_output(monkeypatch, with_key):
 
     result = ai_summary.polish(ANALYSIS, "T", "A")
     assert result is not None
+    assert result.one_liner == "Good soil grows good food."
     assert result.summary == "An overview."
-    assert result.key_points == ["Point one."]
+    assert result.key_ideas == [ai_summary.KeyIdea("Feed the soil", "Compost keeps microbes alive.")]
     assert result.chapter_summaries == {0: "Chapter text."}  # out-of-range index dropped
     assert messages.kwargs["fallbacks"] == "default"
-    assert "[0] Ch 1" in messages.kwargs["messages"][0]["content"]
+    prompt = messages.kwargs["messages"][0]["content"]
+    assert "[0] Ch 1" in prompt
+    assert "Compost feeds microbes." in prompt  # the wider chapter context is sent
+    assert "Keywords" not in prompt
 
 
 def test_polish_returns_none_on_api_error(monkeypatch, with_key):
