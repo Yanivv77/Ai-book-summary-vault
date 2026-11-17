@@ -18,7 +18,8 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:5173"])
     max_upload_mb: int = 100
 
-    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # bge-base picks noticeably more substantive sentences than bge-small (~3x slower, still CPU-only).
+    embedding_model: str = "BAAI/bge-base-en-v1.5"
     embedding_cache_dir: Path = Path(".cache/fastembed")
     index_passages: bool = True
 

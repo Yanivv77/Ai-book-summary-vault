@@ -31,10 +31,13 @@ class FastEmbedEmbedder:
     _lock: ClassVar[threading.Lock] = threading.Lock()
     _models: ClassVar[dict[str, object]] = {}
 
-    def __init__(self, model_name: str = "BAAI/bge-small-en-v1.5", cache_dir: str | None = None) -> None:
+    def __init__(self, model_name: str = "BAAI/bge-base-en-v1.5", cache_dir: str | None = None) -> None:
+        from fastembed import TextEmbedding
+
         self.model_name = model_name
         self.cache_dir = cache_dir
-        self.dim = 384
+        known = {m["model"]: m["dim"] for m in TextEmbedding.list_supported_models()}
+        self.dim = known.get(model_name, 768)
 
     def _model(self):
         with self._lock:
@@ -62,7 +65,7 @@ class FastEmbedEmbedder:
 class HashingEmbedder:
     """Deterministic, dependency-light embedder for tests and offline fallbacks."""
 
-    def __init__(self, dim: int = 384) -> None:
+    def __init__(self, dim: int = 768) -> None:
         from sklearn.feature_extraction.text import HashingVectorizer
 
         self.dim = dim
