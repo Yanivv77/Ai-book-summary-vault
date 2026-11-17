@@ -66,8 +66,8 @@ def test_polish_maps_parsed_output(monkeypatch, with_key):
             ai_summary.KeyIdeaOut(title=" ", text="dropped: no title"),
         ],
         chapters=[
-            ai_summary.ChapterOut(index=0, summary="Chapter text."),
-            ai_summary.ChapterOut(index=7, summary="x"),
+            ai_summary.ChapterOut(index=0, summary="Chapter text.", key_points=[" Feed microbes. ", "", "Mulch."]),
+            ai_summary.ChapterOut(index=7, summary="x", key_points=[]),
         ],
     )
     messages = FakeMessages(SimpleNamespace(stop_reason="end_turn", parsed_output=parsed))
@@ -78,7 +78,8 @@ def test_polish_maps_parsed_output(monkeypatch, with_key):
     assert result.one_liner == "Good soil grows good food."
     assert result.summary == "An overview."
     assert result.key_ideas == [ai_summary.KeyIdea("Feed the soil", "Compost keeps microbes alive.")]
-    assert result.chapter_summaries == {0: "Chapter text."}  # out-of-range index dropped
+    # out-of-range index dropped, empty points dropped
+    assert result.chapters == {0: ai_summary.ChapterPolish("Chapter text.", ["Feed microbes.", "Mulch."])}
     assert messages.kwargs["fallbacks"] == "default"
     prompt = messages.kwargs["messages"][0]["content"]
     assert "[0] Ch 1" in prompt

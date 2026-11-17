@@ -175,9 +175,11 @@ close or Cancel control.
 ### Book
 Header: cover (192px), Newsreader title 40px, author, meta line (format · pages · size · added ·
 summarized in), status segments, rating, tags, and the actions menu. Body: summary card (serif prose,
-"Rewritten / Extracted" segments when AI text exists), key ideas as numbered cards in two columns,
+"Rewritten / Extracted" segments when AI text exists), "Main points" as numbered cards in two columns,
 chapter cards; aside: contents. With the AI rewrite the summary card opens with "In one sentence"
-(serif 24-28px), key ideas carry a bold 3-6 word title, chapters a 1-2 sentence takeaway. Processing: a centred card with a spinner, a live timer
+(serif 24-28px), main points carry a bold 3-6 word title, and each chapter card shows a 1-2 sentence
+takeaway (serif 19px/500, ink) above its main points. Chapter main points are a list with a 6px
+`--action` dot per item, 17px ink-2, max 66ch. Processing: a centred card with a spinner, a live timer
 and one sentence on what is happening.
 
 ## 7. Motion

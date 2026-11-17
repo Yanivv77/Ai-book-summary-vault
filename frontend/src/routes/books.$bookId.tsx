@@ -251,7 +251,7 @@ function Summary({
         {keyIdeas.length > 0 && (
           <section aria-labelledby="keypoints-heading">
             <h2 id="keypoints-heading" className="mb-6 text-[28px] leading-tight font-semibold">
-              Key ideas
+              Main points
             </h2>
             <ol className="grid gap-4 sm:grid-cols-2">
               {keyIdeas.map((idea, i) => (
@@ -276,7 +276,9 @@ function Summary({
             </h2>
             <div className="flex flex-col gap-4">
               {book.chapters.map((ch, i) => {
-                const text = (useAi && ch.ai_summary) || ch.summary_extractive
+                const rewritten = useAi && Boolean(ch.ai_summary)
+                const takeaway = rewritten ? ch.ai_summary : null
+                const points = rewritten ? (ch.ai_key_points ?? []) : ch.key_points
                 return (
                   <article
                     key={ch.id}
@@ -294,7 +296,25 @@ function Summary({
                         {ch.start_page === ch.end_page ? `p. ${ch.start_page}` : `pp. ${ch.start_page}–${ch.end_page}`}
                       </span>
                     </div>
-                    <p className="mt-3 text-[17px] leading-[1.7] text-ink-secondary">{text}</p>
+                    {takeaway && (
+                      <p className="mt-4 max-w-[66ch] font-serif text-[19px] leading-[1.55] font-medium text-ink">
+                        {takeaway}
+                      </p>
+                    )}
+                    {points.length > 0 ? (
+                      <ul className="mt-4 flex max-w-[66ch] flex-col gap-2.5" aria-label="Main points">
+                        {points.map((point, j) => (
+                          <li key={j} className="flex gap-3 text-[17px] leading-[1.6] text-ink-secondary">
+                            <span aria-hidden className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-action" />
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      !takeaway && (
+                        <p className="mt-3 text-[17px] leading-[1.7] text-ink-secondary">{ch.summary_extractive}</p>
+                      )
+                    )}
                   </article>
                 )
               })}

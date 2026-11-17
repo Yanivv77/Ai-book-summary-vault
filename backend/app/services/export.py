@@ -55,21 +55,26 @@ def to_markdown(book: Book, variant: SummaryVariant = SummaryVariant.auto, now: 
     lines += ["## Summary", "", summary.strip(), ""]
 
     if rewritten and book.ai_key_ideas:
-        lines += ["## Key ideas", ""]
+        lines += ["## Main points", ""]
         lines += [f"{i}. **{idea['title']}.** {idea['text']}" for i, idea in enumerate(book.ai_key_ideas, start=1)]
         lines.append("")
     elif book.key_points:
-        lines += ["## Key ideas", ""]
+        lines += ["## Main points", ""]
         lines += [f"{i}. {point}" for i, point in enumerate(book.key_points, start=1)]
         lines.append("")
 
     if book.chapters:
         lines += ["## Chapters", ""]
         for i, ch in enumerate(book.chapters, start=1):
-            text = (ch.ai_summary if rewritten and ch.ai_summary else ch.summary_extractive).strip()
             single = ch.start_page == ch.end_page
             pages = f"p. {ch.start_page}" if single else f"pp. {ch.start_page}{EN_DASH}{ch.end_page}"
-            lines += [f"### {i}. {ch.title}", "", f"*{pages}*", "", text, ""]
+            lines += [f"### {i}. {ch.title}", "", f"*{pages}*", ""]
+            if rewritten and ch.ai_summary:
+                lines += [f"**{ch.ai_summary.strip()}**", ""]
+                points = ch.ai_key_points or []
+            else:
+                points = ch.key_points or [ch.summary_extractive.strip()]
+            lines += [f"- {p}" for p in points] + [""]
 
     kind = "rewritten from the extracted sentences" if rewritten else "extracted with TextRank + MMR"
     stamp = (now or datetime.now()).strftime("%Y-%m-%d")

@@ -45,7 +45,9 @@ class ChapterRead(BaseModel):
     start_page: int
     end_page: int
     summary_extractive: str
-    ai_summary: str | None
+    ai_summary: str | None = Field(description="The chapter's main takeaway in 1-2 sentences (AI rewrite only).")
+    key_points: list[str] = Field(description="The chapter's main points as extracted sentences.")
+    ai_key_points: list[str] | None = Field(description="The chapter's 3-5 main points (AI rewrite only).")
     keywords: list[str]
 
 

@@ -1021,7 +1021,31 @@
                 "type": "null"
               }
             ],
-            "title": "Ai Summary"
+            "title": "Ai Summary",
+            "description": "The chapter's main takeaway in 1-2 sentences (AI rewrite only)."
+          },
+          "key_points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Points",
+            "description": "The chapter's main points as extracted sentences."
+          },
+          "ai_key_points": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Key Points",
+            "description": "The chapter's 3-5 main points (AI rewrite only)."
           },
           "keywords": {
             "items": {
@@ -1040,6 +1064,8 @@
           "end_page",
           "summary_extractive",
           "ai_summary",
+          "key_points",
+          "ai_key_points",
           "keywords"
         ],
         "title": "ChapterRead"

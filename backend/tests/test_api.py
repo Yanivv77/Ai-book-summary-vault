@@ -186,7 +186,7 @@ def test_export_markdown(client, uploaded):
     md = res.text
     assert md.startswith("# A Practical Life\n")
     assert "*Test Author · 18 pages*" in md
-    expected = ["## Summary", "## Key ideas", "## Chapters", "### 1. Chapter 1: Gardening Basics", f"*pp. 1{EN_DASH}6*"]
+    expected = ["## Summary", "## Main points", "## Chapters", "### 1. Chapter 1: Gardening Basics", f"*pp. 1{EN_DASH}6*"]
     for part in expected:
         assert part in md
     assert "extracted with TextRank + MMR" in md

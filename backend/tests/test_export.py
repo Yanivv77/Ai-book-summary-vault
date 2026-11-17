@@ -32,6 +32,8 @@ def _book() -> Book:
             end_page=22,
             summary_extractive="If you don't like your life, chances are you don't like your mornings.",
             ai_summary="Marcus Aurelius got up by reminding himself he had work to do as a human being.",
+            key_points=["If you don't like your life, chances are you don't like your mornings."],
+            ai_key_points=["Mornings set the tone for the day.", "Duty is a reason to get up."],
         )
     ]
     return book
@@ -42,7 +44,9 @@ def test_rewritten_export_has_one_liner_titled_ideas_and_no_keywords():
     assert "> **In one sentence:** Old philosophers offer practical tools" in md
     assert "Weiner rides trains across the world.\n\nEach stop pairs" in md
     assert "1. **Ask better questions.** Socrates shows how questions beat answers." in md
-    assert "Marcus Aurelius got up by reminding himself" in md
+    assert "**Marcus Aurelius got up by reminding himself he had work to do as a human being.**" in md
+    assert "- Mornings set the tone for the day.\n- Duty is a reason to get up." in md
+    assert "## Main points" in md
     assert "Keywords" not in md and "stoic" not in md
     footer = "*Summary rewritten from the extracted sentences. Exported from Marginalia on 2026-11-17.*"
     assert md.rstrip().endswith(footer)
@@ -53,7 +57,8 @@ def test_extracted_export_uses_extracted_text_only():
     assert "In one sentence" not in md
     assert "Philosophy, like riding trains" in md
     assert "1. Death has a way of focusing the mind." in md
-    assert "If you don't like your life" in md
+    assert "- If you don't like your life, chances are you don't like your mornings." in md
+    assert "Mornings set the tone" not in md
 
 
 def test_filename_is_ascii_slug():

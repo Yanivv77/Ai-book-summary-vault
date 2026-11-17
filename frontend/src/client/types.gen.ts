@@ -242,8 +242,22 @@ export type ChapterRead = {
     summary_extractive: string;
     /**
      * Ai Summary
+     *
+     * The chapter's main takeaway in 1-2 sentences (AI rewrite only).
      */
     ai_summary: string | null;
+    /**
+     * Key Points
+     *
+     * The chapter's main points as extracted sentences.
+     */
+    key_points: Array<string>;
+    /**
+     * Ai Key Points
+     *
+     * The chapter's 3-5 main points (AI rewrite only).
+     */
+    ai_key_points: Array<string> | null;
     /**
      * Keywords
      */

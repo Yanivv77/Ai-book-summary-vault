@@ -16,7 +16,7 @@ An optional Claude step rewrites the extracted sentences into a fluent abstract.
 | Layer    | Stack |
 | -------- | ----- |
 | Backend  | FastAPI, Pydantic v2, SQLModel + Alembic, PostgreSQL 17 + pgvector, uv, Ruff, pytest |
-| NLP      | BookAnalyzer pipeline, fastembed (`bge-small-en-v1.5`, ONNX, CPU), scikit-learn, pypdf, ebooklib |
+| NLP      | BookAnalyzer pipeline, fastembed (`bge-base-en-v1.5`, ONNX, CPU), scikit-learn, pypdf, ebooklib |
 | Frontend | Vite, React 19, TypeScript, Tailwind v4, shadcn/ui, TanStack Router + Query |
 | Contract | OpenAPI 3.1 from FastAPI → `@hey-api/openapi-ts` (typed SDK + TanStack Query helpers) |
 
@@ -110,8 +110,9 @@ e2e/smoke.py       Playwright flow test
    redundancy. The book summary is spread over the chapters as evenly as its length allows. Reading order kept.
 7. **Keywords** (used for ranking and search, not shown); **key ideas** are the most central, distinct sentences.
 8. Optional **AI rewrite** (with `ANTHROPIC_API_KEY`) of the selected sentences only (up to 12 per chapter):
-   the book in one sentence, a short plain-English overview, 5-7 titled key ideas and a 1-2 sentence
-   takeaway per chapter.
+   the book in one sentence, a short plain-English overview, the book's 5-7 titled main points and, per
+   chapter, a 1-2 sentence takeaway plus its 3-5 main points. Without a key, each chapter's main points are
+   its selected sentences.
 9. The book is marked ready; then passages (~1k chars) are embedded into **pgvector** (HNSW index) for
    retrieval / future chat.
 
@@ -128,7 +129,9 @@ while every chapter of *The Socrates Express* is now represented.
 - Keyword early-position boost works (it was always empty); phrases are counted once per sentence and deduped.
 - Bullets, inline code and front matter no longer leak into summaries; regex hacks that broke headings removed.
 - torch / sentence-transformers replaced by fastembed (ONNX): ~10× smaller install, fine on a 2-vCPU VPS.
-- Measured on this machine: 244-page PDF ≈ 90 s, 118-page EPUB ≈ 40 s (most of it is embedding).
+- Embeddings use `bge-base-en-v1.5` (768-dim) instead of `bge-small`: on *The Socrates Express* its chapter
+  picks are clearly more substantive ("Rousseau's philosophy can be summed up in four words: nature good,
+  society bad."). It costs ~3× the embedding time: ~3 min for a 323-page PDF on 2 vCPUs, in the background.
 
 ## Configuration (`backend/.env`)
 
@@ -139,7 +142,7 @@ while every chapter of *The Socrates Express* is now represented.
 | `CORS_ORIGINS` | `http://localhost:5173` | only needed if the web app is not served via the Vite proxy |
 | `ANTHROPIC_API_KEY` | empty | enables the AI polish |
 | `ANTHROPIC_MODEL` | `claude-opus-5-5` | |
-| `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | 384-dim; changing the dimension needs a migration |
+| `EMBEDDING_MODEL` | `BAAI/bge-base-en-v1.5` | 768-dim; another 768-dim fastembed model works as is, a different dimension needs a migration |
 | `INDEX_PASSAGES` | `true` | set `false` to skip passage embeddings (faster processing) |
 | `MAX_UPLOAD_MB` | `100` | |
 

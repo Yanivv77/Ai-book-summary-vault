@@ -13,7 +13,7 @@ from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlmodel import Field, Relationship, SQLModel
 
-EMBEDDING_DIM = 384
+EMBEDDING_DIM = 768  # BAAI/bge-base-en-v1.5; changing it needs a migration (see 0004)
 
 
 def utcnow() -> datetime:
@@ -113,6 +113,9 @@ class Chapter(SQLModel, table=True):
     end_page: int
     summary_extractive: str = Field(sa_column=Column(Text, nullable=False))
     ai_summary: str | None = Field(default=None, sa_column=Column(Text))
+    # Main points: extracted = the chapter's selected sentences; ai = the rewrite's bullets.
+    key_points: list[str] = Field(default_factory=list, sa_column=Column(JSONB, nullable=False, server_default="[]"))
+    ai_key_points: list[str] | None = Field(default=None, sa_column=Column(JSONB))
     keywords: list[str] = Field(default_factory=list, sa_column=Column(JSONB, nullable=False, server_default="[]"))
 
     book: Book = Relationship(back_populates="chapters")

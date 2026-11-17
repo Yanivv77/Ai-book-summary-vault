@@ -17,7 +17,7 @@ from sqlmodel import Session, col, select
 
 from app.core.config import get_settings
 from app.core.db import get_engine
-from app.models import Book, Chapter, Passage, ProcessingStatus, utcnow
+from app.models import EMBEDDING_DIM, Book, Chapter, Passage, ProcessingStatus, utcnow
 from app.pipeline import BookAnalysis, BookAnalyzer, Embedder, ExtractionError, FastEmbedEmbedder
 from app.pipeline.types import Chunk
 
@@ -36,6 +36,11 @@ def get_analyzer() -> BookAnalyzer:
         if _analyzer is None:
             settings = get_settings()
             embedder: Embedder = FastEmbedEmbedder(settings.embedding_model, str(settings.embedding_cache_dir))
+            if embedder.dim != EMBEDDING_DIM and settings.index_passages:
+                raise RuntimeError(
+                    f"EMBEDDING_MODEL {settings.embedding_model} has {embedder.dim} dimensions but the passages "
+                    f"table stores {EMBEDDING_DIM}. Use a {EMBEDDING_DIM}-dim model or add a migration."
+                )
             _analyzer = BookAnalyzer(embedder)
         return _analyzer
 
@@ -159,6 +164,7 @@ def _save(book_id: uuid.UUID, analysis: BookAnalysis, polish: ai_summary.AiPolis
         session.execute(delete(Chapter).where(col(Chapter.book_id) == book_id))
         session.execute(delete(Passage).where(col(Passage.book_id) == book_id))
         for i, ch in enumerate(analysis.chapters):
+            ai = polish.chapters.get(i) if polish else None
             session.add(
                 Chapter(
                     book_id=book_id,
@@ -167,7 +173,9 @@ def _save(book_id: uuid.UUID, analysis: BookAnalysis, polish: ai_summary.AiPolis
                     start_page=ch.start_page,
                     end_page=ch.end_page,
                     summary_extractive=" ".join(ch.summary_sentences),
-                    ai_summary=polish.chapter_summaries.get(i) if polish else None,
+                    ai_summary=ai.summary if ai else None,
+                    key_points=ch.summary_sentences,
+                    ai_key_points=(ai.key_points or None) if ai else None,
                     keywords=ch.keywords,
                 )
             )
