@@ -54,8 +54,14 @@ export function BookCover({
       {/* spine shadow */}
       <div className="absolute inset-y-0 left-0 w-[6%] bg-black/10" />
       {/* sticker dots */}
-      <div className={cn('absolute size-[22%] rounded-full opacity-90', palette.dot)} style={{ right: `${8 + (h % 18)}%`, top: `${6 + (h % 14)}%` }} />
-      <div className={cn('absolute size-[9%] rounded-full opacity-80', palette.dot)} style={{ right: `${30 + (h % 25)}%`, top: `${26 + (h % 10)}%` }} />
+      <div
+        className={cn('absolute aspect-square w-[22%] rounded-full opacity-90', palette.dot)}
+        style={{ right: `${8 + (h % 18)}%`, top: `${6 + (h % 14)}%` }}
+      />
+      <div
+        className={cn('absolute aspect-square w-[9%] rounded-full opacity-80', palette.dot)}
+        style={{ right: `${30 + (h % 25)}%`, top: `${26 + (h % 10)}%` }}
+      />
       {size !== 'sm' && (
         <div className="relative mt-auto flex flex-col gap-1 p-[9%] pl-[14%]">
           <p

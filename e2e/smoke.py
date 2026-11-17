@@ -1,0 +1,103 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["playwright>=1.50"]
+# ///
+"""End-to-end smoke test of the main flow against the running dev servers.
+
+    uv run e2e/smoke.py path/to/book.pdf [--base-url http://localhost:5173] [--shots e2e/screenshots]
+
+Upload -> wait for summary -> set status, rating, tag -> search -> mobile layout check.
+First run: `uvx playwright install chromium`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+import time
+from pathlib import Path
+
+from playwright.sync_api import Page, expect, sync_playwright
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("book", type=Path)
+    parser.add_argument("--base-url", default="http://localhost:5173")
+    parser.add_argument("--shots", type=Path, default=Path("e2e/screenshots"))
+    parser.add_argument("--timeout", type=int, default=600, help="seconds to wait for processing")
+    args = parser.parse_args()
+    args.shots.mkdir(parents=True, exist_ok=True)
+
+    errors: list[str] = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 1366, "height": 900})
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+
+        page.goto(args.base_url)
+        page.wait_for_load_state("networkidle")
+        page.screenshot(path=args.shots / "01-library.png", full_page=True)
+
+        # Upload
+        page.locator('[data-testid="upload-input"]').first.set_input_files(str(args.book))
+        expect(page.get_by_text(re.compile(r"^Added "))).to_be_visible(timeout=60_000)
+
+        # Open the newest book and wait for processing
+        page.locator('a[href^="/books/"]').first.click()
+        page.wait_for_url(re.compile(r"/books/"))
+        deadline = time.time() + args.timeout
+        summary = page.get_by_role("heading", name="Summary")
+        while not summary.is_visible():
+            if page.get_by_text("We couldn't summarize this book").is_visible():
+                page.screenshot(path=args.shots / "error.png", full_page=True)
+                print("FAIL: processing failed")
+                return 1
+            if time.time() > deadline:
+                print("FAIL: processing timed out")
+                return 1
+            page.wait_for_timeout(2000)
+        page.screenshot(path=args.shots / "02-book.png", full_page=True)
+        title = page.get_by_role("button", name="Edit title").inner_text()
+        print(f"book ready: {title!r}")
+
+        # Personal library metadata
+        page.get_by_role("radiogroup", name="Reading status").get_by_role("radio", name="Reading", exact=True).click()
+        page.get_by_role("radio", name="4 stars").click()
+        page.get_by_role("button", name="Tag").click()
+        page.get_by_placeholder("Add a tag…").fill("smoke test")
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("button", name="Remove tag smoke test")).to_be_visible()
+        page.wait_for_load_state("networkidle")
+
+        # Library reflects it; search by a keyword from the book's own summary
+        page.get_by_role("link", name="Library").click()
+        page.get_by_role("radiogroup", name="Filter by reading status").get_by_role(
+            "radio", name=re.compile(r"^Reading")
+        ).click()
+        expect(page.get_by_role("link", name=re.compile(re.escape(title[:20])))).to_be_visible()
+        page.screenshot(path=args.shots / "03-filtered.png", full_page=True)
+
+        # Mobile: no horizontal overflow on library and book pages
+        mobile = browser.new_page(viewport={"width": 390, "height": 844})
+        for url in (args.base_url, page.url):
+            mobile.goto(url)
+            mobile.wait_for_load_state("networkidle")
+            overflow = mobile.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            if overflow > 0:
+                errors.append(f"horizontal overflow {overflow}px on {url}")
+        mobile.screenshot(path=args.shots / "04-mobile.png", full_page=True)
+
+        browser.close()
+
+    if errors:
+        print("FAIL:\n  " + "\n  ".join(errors))
+        return 1
+    print(f"PASS (screenshots in {args.shots})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
