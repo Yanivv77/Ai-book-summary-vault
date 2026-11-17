@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router'
 import { Toaster } from '@/components/ui/sonner'
-import { UploadButton } from '@/features/books'
+import { DropZone, UploadButton } from '@/features/books'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: RootLayout,
@@ -19,7 +19,7 @@ function RootLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Opaque bar with a hairline from the first paint: no blur, shadow or hide (DESIGN.md §5). */}
-      <header className="sticky top-0 z-30 border-b bg-ground">
+      <header className="sticky top-0 z-30 border-b bg-ground print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 sm:px-8">
           <Link to="/" className="flex items-center gap-2.5 rounded-[8px]">
             <Logo />
@@ -31,12 +31,13 @@ function RootLayout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t">
+      <footer className="border-t print:hidden">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-6 py-8 text-[13px] text-muted-foreground sm:flex-row sm:justify-between sm:px-8">
           <span>Marginalia</span>
-          <span>Summaries by TextRank + MMR, built on BookAnalyzer</span>
+          <span>Drop PDF or EPUB files anywhere to add them</span>
         </div>
       </footer>
+      <DropZone />
       <Toaster position="bottom-right" />
     </div>
   )

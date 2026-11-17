@@ -1,6 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { AlertCircle, ArrowLeft, ExternalLink, Loader2, MoreHorizontal, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowLeft,
+  Download,
+  ExternalLink,
+  FileText,
+  Loader2,
+  MoreHorizontal,
+  Printer,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 import { useState } from 'react'
 import type { BookDetail, ReadingStatus } from '@/client'
 import { getBookOptions } from '@/client/@tanstack/react-query.gen'
@@ -59,15 +71,20 @@ function BookPage() {
   return <BookView book={book.data} />
 }
 
+type SummaryMode = 'ai' | 'extractive'
+
 function BookView({ book }: { book: BookDetail }) {
   const update = useUpdateBook(book.id)
   const save = (body: Parameters<typeof update.mutate>[0]['body']) => update.mutate({ path: { book_id: book.id }, body })
+  // The reader's choice, else the rewritten summary whenever it exists (it may arrive later).
+  const [choice, setChoice] = useState<SummaryMode | null>(null)
+  const mode: SummaryMode = choice ?? (book.ai_summary ? 'ai' : 'extractive')
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pt-6 pb-20 sm:px-8">
+    <div className="mx-auto max-w-6xl px-6 pt-6 pb-20 sm:px-8 print:max-w-none print:p-0">
       <Link
         to="/"
-        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-ink"
+        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-ink print:hidden"
       >
         <ArrowLeft className="size-4" /> Library
       </Link>
@@ -88,7 +105,10 @@ function BookView({ book }: { book: BookDetail }) {
               className="font-serif text-[32px] leading-[1.1] font-semibold tracking-[-0.01em] sm:text-[42px]"
               onSave={(title) => title && save({ title })}
             />
-            <BookActions book={book} />
+            <div className="flex shrink-0 gap-2 print:hidden">
+              <ExportMenu book={book} mode={mode} />
+              <BookActions book={book} />
+            </div>
           </div>
           <EditableText
             value={book.author ?? ''}
@@ -113,7 +133,7 @@ function BookView({ book }: { book: BookDetail }) {
               .join(' · ')}
           </p>
 
-          <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3 print:hidden">
             <Segmented
               ariaLabel="Reading status"
               value={book.reading_status}
@@ -122,7 +142,9 @@ function BookView({ book }: { book: BookDetail }) {
             />
             <RatingStars value={book.rating} onChange={(rating) => save({ rating })} />
           </div>
-          <TagEditor tags={book.tags} onChange={(tags) => save({ tags })} />
+          <div className="print:hidden">
+            <TagEditor tags={book.tags} onChange={(tags) => save({ tags })} />
+          </div>
         </div>
       </header>
 
@@ -132,16 +154,47 @@ function BookView({ book }: { book: BookDetail }) {
         ) : book.processing_status === 'failed' ? (
           <FailedPanel book={book} />
         ) : (
-          <Summary book={book} />
+          <Summary book={book} mode={mode} onModeChange={setChoice} />
         )}
       </div>
     </div>
   )
 }
 
-function Summary({ book }: { book: BookDetail }) {
+function ExportMenu({ book, mode }: { book: BookDetail; mode: SummaryMode }) {
+  const ready = book.processing_status === 'ready'
+  const variant = mode === 'ai' && book.ai_summary ? 'rewritten' : 'extracted'
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" disabled={!ready} title={ready ? undefined : 'Available once the book is summarized'}>
+          <Download /> Export
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuItem asChild>
+          <a href={`/api/books/${book.id}/export?variant=${variant}`} download data-testid="export-markdown">
+            <FileText /> Markdown (.md)
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => window.print()}>
+          <Printer /> Print or save as PDF
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function Summary({
+  book,
+  mode,
+  onModeChange,
+}: {
+  book: BookDetail
+  mode: SummaryMode
+  onModeChange: (mode: SummaryMode) => void
+}) {
   const hasAi = Boolean(book.ai_summary)
-  const [mode, setMode] = useState<'ai' | 'extractive'>(hasAi ? 'ai' : 'extractive')
   const useAi = mode === 'ai' && hasAi
   const summary = useAi ? book.ai_summary : book.summary_extractive
   const keyPoints = useAi && book.ai_key_points?.length ? book.ai_key_points : book.key_points
@@ -157,8 +210,9 @@ function Summary({ book }: { book: BookDetail }) {
             {hasAi && (
               <Segmented
                 ariaLabel="Summary type"
+                className="print:hidden"
                 value={mode}
-                onChange={setMode}
+                onChange={onModeChange}
                 options={[
                   {
                     value: 'ai',
@@ -264,7 +318,7 @@ function Summary({ book }: { book: BookDetail }) {
           </div>
         )}
         {book.chapters.length > 1 && (
-          <nav aria-label="Chapters" className="hidden lg:block">
+          <nav aria-label="Chapters" className="hidden lg:block print:hidden">
             <h2 className="mb-3 font-sans text-[13px] font-medium tracking-normal text-muted-foreground">Contents</h2>
             <ol className="-mx-2 flex max-h-[60vh] flex-col overflow-y-auto">
               {book.chapters.map((ch) => (

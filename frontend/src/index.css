@@ -204,6 +204,29 @@
   }
 }
 
+/* Print / "Save as PDF": the summary as a clean document. */
+@media print {
+  @page {
+    margin: 18mm 16mm;
+  }
+  body {
+    background: #ffffff;
+  }
+  section,
+  article,
+  li {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  .zoom-frame {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
