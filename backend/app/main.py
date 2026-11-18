@@ -14,6 +14,8 @@ from app.services import processing
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger(__name__)
+# One line per HTTP request (model download, Claude) is noise in `docker compose logs`.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 def _operation_id(route: APIRoute) -> str:
