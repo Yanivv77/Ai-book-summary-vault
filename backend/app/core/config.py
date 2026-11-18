@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-opus-5-5"
 
+    # Set APP_PASSWORD on any server reachable from the internet; empty = open (local use).
+    app_password: str | None = None
+    # Signs session cookies. Optional: derived from APP_PASSWORD when empty.
+    secret_key: str | None = None
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
@@ -41,6 +46,10 @@ class Settings(BaseSettings):
     @property
     def ai_enabled(self) -> bool:
         return bool(self.anthropic_api_key)
+
+    @property
+    def auth_required(self) -> bool:
+        return bool(self.app_password)
 
 
 @lru_cache

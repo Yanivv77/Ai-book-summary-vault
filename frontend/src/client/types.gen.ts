@@ -362,6 +362,16 @@ export type LibraryStats = {
 };
 
 /**
+ * LoginRequest
+ */
+export type LoginRequest = {
+    /**
+     * Password
+     */
+    password: string;
+};
+
+/**
  * ProcessingStatus
  */
 export type ProcessingStatus = 'queued' | 'processing' | 'ready' | 'failed';
@@ -370,6 +380,22 @@ export type ProcessingStatus = 'queued' | 'processing' | 'ready' | 'failed';
  * ReadingStatus
  */
 export type ReadingStatus = 'want_to_read' | 'reading' | 'finished';
+
+/**
+ * SessionStatus
+ */
+export type SessionStatus = {
+    /**
+     * Auth Required
+     *
+     * True when the server has APP_PASSWORD set.
+     */
+    auth_required: boolean;
+    /**
+     * Authenticated
+     */
+    authenticated: boolean;
+};
 
 /**
  * SummaryVariant
@@ -417,6 +443,87 @@ export type ValidationError = {
         [key: string]: unknown;
     };
 };
+
+export type GetSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/session';
+};
+
+export type GetSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionStatus;
+};
+
+export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
+
+export type LoginData = {
+    body: LoginRequest;
+    path?: never;
+    query?: never;
+    url: '/api/auth/login';
+};
+
+export type LoginErrors = {
+    /**
+     * Wrong password
+     */
+    401: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too many tries
+     */
+    429: unknown;
+};
+
+export type LoginError = LoginErrors[keyof LoginErrors];
+
+export type LoginResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionStatus;
+};
+
+export type LoginResponse = LoginResponses[keyof LoginResponses];
+
+export type LogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/logout';
+};
+
+export type LogoutResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionStatus;
+};
+
+export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
+
+export type HealthData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/health';
+};
+
+export type HealthResponses = {
+    /**
+     * Successful Response
+     */
+    200: HealthStatus;
+};
+
+export type HealthResponse = HealthResponses[keyof HealthResponses];
 
 export type ListBooksData = {
     body?: never;
@@ -751,19 +858,3 @@ export type GetLibraryStatsResponses = {
 };
 
 export type GetLibraryStatsResponse = GetLibraryStatsResponses[keyof GetLibraryStatsResponses];
-
-export type HealthData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/health';
-};
-
-export type HealthResponses = {
-    /**
-     * Successful Response
-     */
-    200: HealthStatus;
-};
-
-export type HealthResponse = HealthResponses[keyof HealthResponses];

@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteBookData, DeleteBookErrors, DeleteBookResponses, DownloadBookFileData, DownloadBookFileErrors, DownloadBookFileResponses, ExportBookSummaryData, ExportBookSummaryErrors, ExportBookSummaryResponses, GetBookData, GetBookErrors, GetBookResponses, GetLibraryStatsData, GetLibraryStatsResponses, HealthData, HealthResponses, ListBooksData, ListBooksErrors, ListBooksResponses, ListTagsData, ListTagsResponses, ReprocessBookData, ReprocessBookErrors, ReprocessBookResponses, UpdateBookData, UpdateBookErrors, UpdateBookResponses, UploadBookData, UploadBookErrors, UploadBookResponses } from './types.gen';
+import type { DeleteBookData, DeleteBookErrors, DeleteBookResponses, DownloadBookFileData, DownloadBookFileErrors, DownloadBookFileResponses, ExportBookSummaryData, ExportBookSummaryErrors, ExportBookSummaryResponses, GetBookData, GetBookErrors, GetBookResponses, GetLibraryStatsData, GetLibraryStatsResponses, GetSessionData, GetSessionResponses, HealthData, HealthResponses, ListBooksData, ListBooksErrors, ListBooksResponses, ListTagsData, ListTagsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutResponses, ReprocessBookData, ReprocessBookErrors, ReprocessBookResponses, UpdateBookData, UpdateBookErrors, UpdateBookResponses, UploadBookData, UploadBookErrors, UploadBookResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,33 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Get Session
+ */
+export const getSession = <ThrowOnError extends boolean = true>(options?: Options<GetSessionData, ThrowOnError>): RequestResult<GetSessionResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSessionResponses, unknown, ThrowOnError>({ url: '/api/auth/session', ...options });
+
+/**
+ * Login
+ */
+export const login = <ThrowOnError extends boolean = true>(options: Options<LoginData, ThrowOnError>): RequestResult<LoginResponses, LoginErrors, ThrowOnError> => (options.client ?? client).post<LoginResponses, LoginErrors, ThrowOnError>({
+    url: '/api/auth/login',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Logout
+ */
+export const logout = <ThrowOnError extends boolean = true>(options?: Options<LogoutData, ThrowOnError>): RequestResult<LogoutResponses, unknown, ThrowOnError> => (options?.client ?? client).post<LogoutResponses, unknown, ThrowOnError>({ url: '/api/auth/logout', ...options });
+
+/**
+ * Health
+ */
+export const health = <ThrowOnError extends boolean = true>(options?: Options<HealthData, ThrowOnError>): RequestResult<HealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthResponses, unknown, ThrowOnError>({ url: '/api/health', ...options });
 
 /**
  * List Books
@@ -86,8 +113,3 @@ export const listTags = <ThrowOnError extends boolean = true>(options?: Options<
  * Get Library Stats
  */
 export const getLibraryStats = <ThrowOnError extends boolean = true>(options?: Options<GetLibraryStatsData, ThrowOnError>): RequestResult<GetLibraryStatsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetLibraryStatsResponses, unknown, ThrowOnError>({ url: '/api/stats', ...options });
-
-/**
- * Health
- */
-export const health = <ThrowOnError extends boolean = true>(options?: Options<HealthData, ThrowOnError>): RequestResult<HealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthResponses, unknown, ThrowOnError>({ url: '/api/health', ...options });

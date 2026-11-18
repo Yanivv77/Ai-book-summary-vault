@@ -8,6 +8,8 @@ from .book import (
     DuplicateBook,
     HealthStatus,
     LibraryStats,
+    LoginRequest,
+    SessionStatus,
     TagCount,
 )
 
@@ -21,5 +23,7 @@ __all__ = [
     "DuplicateBook",
     "HealthStatus",
     "LibraryStats",
+    "LoginRequest",
+    "SessionStatus",
     "TagCount",
 ]

@@ -41,6 +41,7 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator:
     os.environ["DATABASE_URL"] = TEST_URL.render_as_string(hide_password=False)
     os.environ["STORAGE_DIR"] = str(tmp_path_factory.mktemp("storage"))
     os.environ["ANTHROPIC_API_KEY"] = ""
+    os.environ["APP_PASSWORD"] = ""  # auth is covered by test_auth.py
 
     from alembic import command
     from alembic.config import Config
@@ -186,7 +187,13 @@ def test_export_markdown(client, uploaded):
     md = res.text
     assert md.startswith("# A Practical Life\n")
     assert "*Test Author · 18 pages*" in md
-    expected = ["## Summary", "## Main points", "## Chapters", "### 1. Chapter 1: Gardening Basics", f"*pp. 1{EN_DASH}6*"]
+    expected = [
+        "## Summary",
+        "## Main points",
+        "## Chapters",
+        "### 1. Chapter 1: Gardening Basics",
+        f"*pp. 1{EN_DASH}6*",
+    ]
     for part in expected:
         assert part in md
     assert "extracted with TextRank + MMR" in md

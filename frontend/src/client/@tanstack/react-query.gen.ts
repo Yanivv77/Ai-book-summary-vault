@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteBook, downloadBookFile, exportBookSummary, getBook, getLibraryStats, health, listBooks, listTags, type Options, reprocessBook, updateBook, uploadBook } from '../sdk.gen';
-import type { DeleteBookData, DeleteBookError, DeleteBookResponse, DownloadBookFileData, DownloadBookFileError, DownloadBookFileResponse, ExportBookSummaryData, ExportBookSummaryError, ExportBookSummaryResponse, GetBookData, GetBookError, GetBookResponse, GetLibraryStatsData, GetLibraryStatsResponse, HealthData, HealthResponse, ListBooksData, ListBooksError, ListBooksResponse, ListTagsData, ListTagsResponse, ReprocessBookData, ReprocessBookError, ReprocessBookResponse, UpdateBookData, UpdateBookError, UpdateBookResponse, UploadBookData, UploadBookError, UploadBookResponse } from '../types.gen';
+import { deleteBook, downloadBookFile, exportBookSummary, getBook, getLibraryStats, getSession, health, listBooks, listTags, login, logout, type Options, reprocessBook, updateBook, uploadBook } from '../sdk.gen';
+import type { DeleteBookData, DeleteBookError, DeleteBookResponse, DownloadBookFileData, DownloadBookFileError, DownloadBookFileResponse, ExportBookSummaryData, ExportBookSummaryError, ExportBookSummaryResponse, GetBookData, GetBookError, GetBookResponse, GetLibraryStatsData, GetLibraryStatsResponse, GetSessionData, GetSessionResponse, HealthData, HealthResponse, ListBooksData, ListBooksError, ListBooksResponse, ListTagsData, ListTagsResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutResponse, ReprocessBookData, ReprocessBookError, ReprocessBookResponse, UpdateBookData, UpdateBookError, UpdateBookResponse, UploadBookData, UploadBookError, UploadBookResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -38,6 +38,76 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
     }
     return [params];
 };
+
+export const getSessionQueryKey = (options?: Options<GetSessionData>) => createQueryKey('getSession', options);
+
+/**
+ * Get Session
+ */
+export const getSessionOptions = (options?: Options<GetSessionData>) => queryOptions<GetSessionResponse, DefaultError, GetSessionResponse, ReturnType<typeof getSessionQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getSession({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getSessionQueryKey(options)
+});
+
+/**
+ * Login
+ */
+export const loginMutation = (options?: Partial<Options<LoginData>>): UseMutationOptions<LoginResponse, LoginError, Options<LoginData>> => {
+    const mutationOptions: UseMutationOptions<LoginResponse, LoginError, Options<LoginData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await login({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Logout
+ */
+export const logoutMutation = (options?: Partial<Options<LogoutData>>): UseMutationOptions<LogoutResponse, DefaultError, Options<LogoutData>> => {
+    const mutationOptions: UseMutationOptions<LogoutResponse, DefaultError, Options<LogoutData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await logout({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const healthQueryKey = (options?: Options<HealthData>) => createQueryKey('health', options);
+
+/**
+ * Health
+ */
+export const healthOptions = (options?: Options<HealthData>) => queryOptions<HealthResponse, DefaultError, HealthResponse, ReturnType<typeof healthQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await health({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: healthQueryKey(options)
+});
 
 export const listBooksQueryKey = (options?: Options<ListBooksData>) => createQueryKey('listBooks', options);
 
@@ -276,22 +346,4 @@ export const getLibraryStatsOptions = (options?: Options<GetLibraryStatsData>) =
         return data;
     },
     queryKey: getLibraryStatsQueryKey(options)
-});
-
-export const healthQueryKey = (options?: Options<HealthData>) => createQueryKey('health', options);
-
-/**
- * Health
- */
-export const healthOptions = (options?: Options<HealthData>) => queryOptions<HealthResponse, DefaultError, HealthResponse, ReturnType<typeof healthQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await health({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: healthQueryKey(options)
 });

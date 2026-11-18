@@ -1,9 +1,27 @@
-import type { QueryClient } from '@tanstack/react-query'
-import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  createRootRouteWithContext,
+  Link,
+  Outlet,
+  redirect,
+  useNavigate,
+  useRouterState,
+} from '@tanstack/react-router'
+import { LogOut } from 'lucide-react'
+import { getSessionOptions, logoutMutation } from '@/client/@tanstack/react-query.gen'
+import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import { DropZone, UploadButton } from '@/features/books'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // With APP_PASSWORD set on the server, every page except /login needs a session.
+  beforeLoad: async ({ context, location }) => {
+    if (location.pathname === '/login') return
+    const session = await context.queryClient.ensureQueryData(getSessionOptions())
+    if (session.auth_required && !session.authenticated) {
+      throw redirect({ to: '/login', search: { redirect: location.href } })
+    }
+  },
   component: RootLayout,
   notFoundComponent: () => (
     <div className="mx-auto max-w-md px-6 py-24 text-center">
@@ -16,6 +34,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 })
 
 function RootLayout() {
+  const onLogin = useRouterState({ select: (s) => s.location.pathname === '/login' })
+
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Opaque bar with a hairline from the first paint: no blur, shadow or hide (DESIGN.md §5). */}
@@ -25,7 +45,12 @@ function RootLayout() {
             <Logo />
             <span className="font-display text-[19px] font-semibold tracking-[-0.03em]">Marginalia</span>
           </Link>
-          <UploadButton label="Add book" />
+          {!onLogin && (
+            <div className="flex items-center gap-2">
+              <SignOutButton />
+              <UploadButton label="Add book" />
+            </div>
+          )}
         </div>
       </header>
       <main className="flex-1">
@@ -34,12 +59,32 @@ function RootLayout() {
       <footer className="border-t print:hidden">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-6 py-8 text-[13px] text-muted-foreground sm:flex-row sm:justify-between sm:px-8">
           <span>Marginalia</span>
-          <span>Drop PDF or EPUB files anywhere to add them</span>
+          {!onLogin && <span>Drop PDF or EPUB files anywhere to add them</span>}
         </div>
       </footer>
-      <DropZone />
+      {!onLogin && <DropZone />}
       <Toaster position="bottom-right" />
     </div>
+  )
+}
+
+/** Only shown when the server asks for a password. */
+function SignOutButton() {
+  const { data: session } = useQuery(getSessionOptions())
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const logout = useMutation({
+    ...logoutMutation(),
+    onSuccess: () => {
+      queryClient.clear()
+      void navigate({ to: '/login', search: { redirect: '/' } })
+    },
+  })
+  if (!session?.auth_required) return null
+  return (
+    <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out" onClick={() => logout.mutate({})}>
+      <LogOut className="size-4" />
+    </Button>
   )
 }
 

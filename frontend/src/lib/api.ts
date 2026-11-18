@@ -4,6 +4,16 @@ import { client } from '@/client/client.gen'
 // Same-origin: Vite proxies /api to FastAPI in dev (see vite.config.ts).
 client.setConfig({ baseUrl: import.meta.env.VITE_API_BASE_URL ?? '' })
 
+// With APP_PASSWORD set, an expired session turns any call into a 401: go to sign-in and come back.
+client.interceptors.response.use((response) => {
+  const onLogin = window.location.pathname.startsWith('/login')
+  if (response.status === 401 && !onLogin && !response.url.includes('/api/auth/')) {
+    const back = window.location.pathname + window.location.search
+    window.location.assign(`/login?redirect=${encodeURIComponent(back)}`)
+  }
+  return response
+})
+
 type OperationId = 'listBooks' | 'getBook' | 'listTags' | 'getLibraryStats' | 'health'
 
 /** hey-api query keys look like `[{ _id: 'listBooks', ...params }]`. */

@@ -152,3 +152,12 @@ class LibraryStats(BaseModel):
 class HealthStatus(BaseModel):
     status: str
     ai_enabled: bool
+
+
+class LoginRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=200)
+
+
+class SessionStatus(BaseModel):
+    auth_required: bool = Field(description="True when the server has APP_PASSWORD set.")
+    authenticated: bool

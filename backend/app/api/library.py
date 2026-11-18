@@ -8,6 +8,7 @@ from app.schemas import HealthStatus, LibraryStats, TagCount
 from app.services import books
 
 router = APIRouter(tags=["library"])
+public_router = APIRouter(tags=["library"])
 
 
 @router.get("/tags")
@@ -20,6 +21,6 @@ def get_library_stats(session: SessionDep) -> LibraryStats:
     return books.library_stats(session)
 
 
-@router.get("/health")
+@public_router.get("/health")
 def health() -> HealthStatus:
     return HealthStatus(status="ok", ai_enabled=get_settings().ai_enabled)
