@@ -1,0 +1,11 @@
+---
+name: Feature request
+about: An idea to make Marginalia better
+labels: enhancement
+---
+
+**What would you like to do?**
+
+**Why does it matter to you?**
+
+**Ideas for how it could work (optional)**
