@@ -6,7 +6,7 @@ description: >-
   display type for the interface and a book serif reserved for book titles. The books themselves
   (their covers, summaries and chapters) are the colour and the content; the chrome stays quiet.
   v2 replaces the Notion analysis of v1 and adopts the system, colour, type and motion rules of
-  tasteskill (design-taste-frontend), adapted from marketing pages to an application.
+  taste-skill (github.com/Leonxlnx/taste-skill), adapted from marketing pages to an application.
 
 colors:
   ground: "#f7f6f3"        # page

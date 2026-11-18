@@ -22,6 +22,8 @@ backend/.cache/
 .DS_Store
 .vscode/
 .idea/
+.claude/
+.agents/
 playwright-report/
 test-results/
 
