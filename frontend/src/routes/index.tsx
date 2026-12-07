@@ -171,7 +171,7 @@ function LibraryPage() {
               <EmptyState
                 icon={<BookOpen className="size-5" />}
                 title="Your shelf is empty"
-                body="Add a PDF or EPUB. Marginalia finds the chapters, summarizes the book and each chapter, and pulls out the key ideas."
+                body="Add a PDF or EPUB. AI Book Summary Vault finds the chapters, summarizes the book and each chapter, and pulls out the key ideas."
                 action={<UploadButton label="Add your first book" />}
               />
             )

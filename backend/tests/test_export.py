@@ -48,7 +48,7 @@ def test_rewritten_export_has_one_liner_titled_ideas_and_no_keywords():
     assert "- Mornings set the tone for the day.\n- Duty is a reason to get up." in md
     assert "## Main points" in md
     assert "Keywords" not in md and "stoic" not in md
-    footer = "*Summary rewritten from the extracted sentences. Exported from Marginalia on 2026-11-17.*"
+    footer = "*Summary rewritten from the extracted sentences. Exported from AI Book Summary Vault on 2026-11-17.*"
     assert md.rstrip().endswith(footer)
 
 

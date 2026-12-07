@@ -1,4 +1,4 @@
-# Marginalia: the whole app in one file.
+# AI Book Summary Vault: the whole app in one file.
 #
 #   Run / deploy:   cp .env.example .env   (edit it)   then   docker compose up -d --build
 #   Development:    ./dev.sh   (starts only the "db" service; API and web run on the host)

@@ -78,5 +78,5 @@ def to_markdown(book: Book, variant: SummaryVariant = SummaryVariant.auto, now: 
 
     kind = "rewritten from the extracted sentences" if rewritten else "extracted with TextRank + MMR"
     stamp = (now or datetime.now()).strftime("%Y-%m-%d")
-    lines += ["---", "", f"*Summary {kind}. Exported from Marginalia on {stamp}.*", ""]
+    lines += ["---", "", f"*Summary {kind}. Exported from AI Book Summary Vault on {stamp}.*", ""]
     return "\n".join(lines)

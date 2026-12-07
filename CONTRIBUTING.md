@@ -5,7 +5,7 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
 ## Set up
 
 ```bash
-git clone https://github.com/Yanivv77/marginalia.git && cd marginalia
+git clone https://github.com/Yanivv77/ai-book-summary-vault.git && cd ai-book-summary-vault
 ./dev.sh      # Postgres in Docker + API (:8000) + web app (:5173), with hot reload
 ```
 

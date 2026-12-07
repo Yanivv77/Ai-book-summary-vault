@@ -1,4 +1,4 @@
-# Marginalia web: the built React app served by Caddy, which also proxies /api
+# AI Book Summary Vault web: the built React app served by Caddy, which also proxies /api
 # to the API container and gets HTTPS certificates automatically.
 
 FROM node:22-alpine AS build

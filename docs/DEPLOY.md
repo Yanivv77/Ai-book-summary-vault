@@ -1,6 +1,6 @@
-# Deploy Marginalia on your own server
+# Deploy AI Book Summary Vault on your own server
 
-This guide takes a fresh Ubuntu server to a running, password-protected Marginalia with HTTPS. It takes
+This guide takes a fresh Ubuntu server to a running, password-protected AI Book Summary Vault with HTTPS. It takes
 about 15 minutes. Commands are run on the server over SSH.
 
 **You need**
@@ -37,11 +37,11 @@ sudo ufw enable
 
 Some providers (Hostinger, Hetzner, AWS…) also have a firewall in their web panel: allow 80 and 443 there too.
 
-## 4. Get Marginalia and configure it
+## 4. Get AI Book Summary Vault and configure it
 
 ```bash
-git clone https://github.com/Yanivv77/marginalia.git
-cd marginalia
+git clone https://github.com/Yanivv77/ai-book-summary-vault.git
+cd ai-book-summary-vault
 cp .env.example .env
 nano .env
 ```
@@ -78,7 +78,7 @@ Everything restarts by itself after a reboot (`restart: unless-stopped`).
 ## Updating
 
 ```bash
-cd marginalia
+cd ai-book-summary-vault
 git pull
 docker compose up -d --build
 ```
@@ -87,25 +87,25 @@ Database migrations run automatically when the API starts. Your books are kept.
 
 ## Backups
 
-Your data is the database plus the uploaded files. Run these from the `marginalia` folder:
+Your data is the database plus the uploaded files. Run these from the `ai-book-summary-vault` folder:
 
 ```bash
 mkdir -p ~/backups
 # database
-docker compose exec -T db pg_dump -U books -Fc books > ~/backups/marginalia-$(date +%F).dump
+docker compose exec -T db pg_dump -U books -Fc books > ~/backups/ai-book-summary-vault-$(date +%F).dump
 # uploaded files
 docker compose run --rm --no-deps -v ~/backups:/backup api \
   tar czf /backup/uploads-$(date +%F).tgz -C /data/storage .
 ```
 
 Copy `~/backups` somewhere else (your computer, object storage) from time to time. To run it daily, put both
-commands in a script and add it to `crontab -e`, e.g. `0 3 * * * /home/you/backup-marginalia.sh`.
+commands in a script and add it to `crontab -e`, e.g. `0 3 * * * /home/you/backup-ai-book-summary-vault.sh`.
 
 ### Restore
 
 ```bash
 docker compose up -d db
-docker compose exec -T db pg_restore -U books -d books --clean --if-exists < ~/backups/marginalia-2026-01-31.dump
+docker compose exec -T db pg_restore -U books -d books --clean --if-exists < ~/backups/ai-book-summary-vault-2026-01-31.dump
 docker compose run --rm --no-deps -v ~/backups:/backup api \
   tar xzf /backup/uploads-2026-01-31.tgz -C /data/storage
 docker compose up -d

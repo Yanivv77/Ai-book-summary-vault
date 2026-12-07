@@ -1,6 +1,6 @@
 ---
 version: 2.0
-name: Marginalia
+name: AI Book Summary Vault
 description: >-
   A calm, modern reading app. Warm paper ground, warm near-black ink, one blue for actions, tight
   display type for the interface and a book serif reserved for book titles. The books themselves
@@ -54,7 +54,7 @@ motion:
   image-out: 400ms
 ---
 
-# Marginalia design system (v2)
+# AI Book Summary Vault design system (v2)
 
 ## 1. Principles
 
@@ -118,7 +118,7 @@ motion:
 
 ### Header
 Opaque `--ground` bar, 64px, with a 1px hairline from the first paint. No blur, transparency,
-shadow, shrink or hide on scroll. Wordmark left (three-spine mark + "Marginalia" in Inter Tight
+shadow, shrink or hide on scroll. Wordmark left (three-spine mark + "AI Book Summary Vault" in Inter Tight
 600), the one primary action ("Add book") right.
 
 ### Buttons

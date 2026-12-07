@@ -17,12 +17,12 @@ from fastapi import Depends, HTTPException, Request, status
 
 from app.core.config import Settings, get_settings
 
-COOKIE_NAME = "marginalia_session"
+COOKIE_NAME = "ai_book_summary_vault_session"
 SESSION_SECONDS = 30 * 24 * 3600
 
 
 def _key(settings: Settings) -> bytes:
-    secret = settings.secret_key or f"marginalia:{settings.app_password}"
+    secret = settings.secret_key or f"ai-book-summary-vault:{settings.app_password}"
     return hashlib.sha256(secret.encode()).digest()
 
 

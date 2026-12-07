@@ -1,4 +1,4 @@
-# Marginalia web server.
+# AI Book Summary Vault web server.
 #
 # DOMAIN (from .env) decides how the site is served:
 #   books.example.com   HTTPS with a free Let's Encrypt certificate (ports 80 and 443 open,

@@ -41,9 +41,9 @@ function RootLayout() {
       {/* Opaque bar with a hairline from the first paint: no blur, shadow or hide (DESIGN.md §5). */}
       <header className="sticky top-0 z-30 border-b bg-ground print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 sm:px-8">
-          <Link to="/" className="flex items-center gap-2.5 rounded-[8px]">
+          <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-[8px]">
             <Logo />
-            <span className="font-display text-[19px] font-semibold tracking-[-0.03em]">Marginalia</span>
+            <span className="truncate font-display text-[19px] font-semibold tracking-[-0.03em]">AI Book Summary Vault</span>
           </Link>
           {!onLogin && (
             <div className="flex items-center gap-2">
@@ -58,7 +58,7 @@ function RootLayout() {
       </main>
       <footer className="border-t print:hidden">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-6 py-8 text-[13px] text-muted-foreground sm:flex-row sm:justify-between sm:px-8">
-          <span>Marginalia</span>
+          <span>AI Book Summary Vault</span>
           {!onLogin && <span>Drop PDF or EPUB files anywhere to add them</span>}
         </div>
       </footer>

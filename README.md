@@ -1,4 +1,4 @@
-# Marginalia
+# AI Book Summary Vault
 
 **Your reading, distilled.** A self-hosted library that reads your PDF and EPUB books and gives you the
 main points of the whole book and of every chapter, in plain English.
@@ -25,8 +25,8 @@ main points of the whole book and of every chapter, in plain English.
 You need [Docker](https://docs.docker.com/get-docker/) (Docker Desktop on Windows/macOS).
 
 ```bash
-git clone https://github.com/Yanivv77/marginalia.git
-cd marginalia
+git clone https://github.com/Yanivv77/ai-book-summary-vault.git
+cd ai-book-summary-vault
 cp .env.example .env
 docker compose up -d --build
 ```
@@ -45,7 +45,7 @@ With a domain you get HTTPS automatically:
 
 ```bash
 # on the server, after installing Docker
-git clone https://github.com/Yanivv77/marginalia.git && cd marginalia
+git clone https://github.com/Yanivv77/ai-book-summary-vault.git && cd ai-book-summary-vault
 cp .env.example .env
 nano .env        # DOMAIN=books.example.com, APP_PASSWORD=..., POSTGRES_PASSWORD=...
 docker compose up -d --build

@@ -1,4 +1,4 @@
-# Marginalia API: FastAPI + the BookAnalyzer pipeline (CPU only).
+# AI Book Summary Vault API: FastAPI + the BookAnalyzer pipeline (CPU only).
 
 # --- build: resolve dependencies with uv into /app/.venv ---------------------
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS build
